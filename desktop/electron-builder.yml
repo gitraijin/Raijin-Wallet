@@ -11,13 +11,7 @@ directories:
   buildResources: build
 
 files:
-  - main.cjs
-  - preload.cjs
-  - net.cjs
-  - tor.cjs
-  - secure.cjs
-  - extras.cjs
-  - websockets.cjs
+  - "*.cjs"
   - web/**/*
   - build/icon.png
   - package.json

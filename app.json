@@ -2,7 +2,7 @@
   "expo": {
     "name": "Raijin Wallet",
     "slug": "raijin",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "raijin",
@@ -80,7 +80,7 @@
           ]
         }
       ],
-      "versionCode": 5
+      "versionCode": 6
     },
     "web": {
       "output": "single",

@@ -73,7 +73,7 @@ export function formatBitcoin(sats: bigint, unit: BitcoinUnit): string {
 }
 
 export function unitLabel(unit: BitcoinUnit): string {
-  return unit === 'btc' ? 'BTC' : 'sat';
+  return unit === 'btc' ? 'BTC' : 'sats';
 }
 
 /** Parses user input in the chosen unit into sats. */

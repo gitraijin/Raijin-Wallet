@@ -162,7 +162,7 @@ export const dePlain: Partial<Dict> = {
   "update.checked": "Geprüft. Eine neue Version wird selbst installiert und fragt nach einem Neustart.",
   "update.unsupported": "Automatische Updates gibt es für diese Version nicht (macOS, deb/tar.gz oder private Releases).",
   "security.pinLimit": "PIN für Zahlungen",
-  "security.pinLimitHint": "Zahlungen bis zu diesem Betrag (sat) brauchen nur Halten zum Bestätigen. Größere fragen nach PIN oder Biometrie.",
+  "security.pinLimitHint": "Zahlungen bis zu diesem Betrag (sats) brauchen nur Halten zum Bestätigen. Größere fragen nach PIN oder Biometrie.",
   "security.screenHint": "Blockiert Screenshots und Bildschirmaufnahmen und verbirgt Raijin in der App-Übersicht. Wiederherstellungswörter sind immer geschützt.",
   "duress.hint": "Eine zweite PIN, die eine leere Täuschungs-Wallet öffnet, z. B. wenn du zum Entsperren gezwungen wirst. In deiner echten Wallet bestätigt sie nie Zahlungen.",
   "duress.setupHint": "Muss sich von der App-PIN unterscheiden. Einmal damit entsperren, um die Täuschungs-Wallet einzurichten.",

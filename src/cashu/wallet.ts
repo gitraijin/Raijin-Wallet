@@ -129,7 +129,7 @@ export async function inspectMint(input: string): Promise<MintPreview> {
   const wallet = await walletFor(url);
   const info = wallet.getMintInfo();
   if (!info.supportsMintMeltMethod('mint', 'bolt11', UNIT) || !info.supportsMintMeltMethod('melt', 'bolt11', UNIT)) {
-    throw new Error('This mint does not support sat over Lightning.');
+    throw new Error('This mint does not support sats over Lightning.');
   }
   const raw = info.cache;
   return { url, name: raw.name || hostOf(url), description: raw.description };

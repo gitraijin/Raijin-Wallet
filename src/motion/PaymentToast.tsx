@@ -15,7 +15,7 @@ const COUNT_MS = 900;
 const VISIBLE_MS = 3800;
 
 /**
- * "+21 000 sat" banner when a payment arrives: slides in, the amount counts
+ * "+21 000 sats" banner when a payment arrives: slides in, the amount counts
  * up like a terminal counter, the border flashes, the phone vibrates.
  */
 export function PaymentToast() {

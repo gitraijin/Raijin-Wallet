@@ -23,7 +23,7 @@ export function useAmount() {
     group: (n: bigint) => formatSats(n, unit === 'satDot' ? '.' : '\u2009'),
     /** Plain value for an input field, without grouping: "12345" / "0.00012345". */
     input: (sats: bigint) => (unit === 'btc' ? formatBitcoin(sats, unit).replace(/\s/g, '') : sats.toString()),
-    /** "12 345 sat" / "0.00012345 BTC" */
+    /** "12 345 sats" / "0.00012345 BTC" */
     format: (sats: bigint) => `${formatBitcoin(sats, unit)} ${label}`,
     /** "≈ 12,34 €", or null without a currency or price. */
     fiat: (sats: bigint) =>

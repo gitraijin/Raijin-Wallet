@@ -68,8 +68,8 @@ export default function Settings() {
         <Label>{t('settings.unit')}</Label>
         <Segmented
           options={[
-            { value: 'sat', label: '1 000 sat' },
-            { value: 'satDot', label: '1.000 sat' },
+            { value: 'sat', label: '1.000 sats' },
+            { value: 'satDot', label: '1.000 sats' },
             { value: 'btc', label: 'BTC' },
           ]}
           value={prefs.unit}

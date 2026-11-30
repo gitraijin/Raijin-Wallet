@@ -55,7 +55,7 @@ TaskManager.defineTask(PAYMENT_CHECK_TASK, async () => {
         for (const payment of fresh) {
           await showNotification(
             t('notify.title'),
-            t('notify.body', { amount: `${formatSats(payment.amountSats)} sat` }) +
+            t('notify.body', { amount: `${formatSats(payment.amountSats)} sats` }) +
               (payment.description ? ` // ${payment.description}` : ''),
           );
         }

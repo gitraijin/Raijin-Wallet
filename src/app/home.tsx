@@ -22,7 +22,7 @@ export default function Home() {
   const fujin = uiStyle === 'fujin';
   const { status, balanceSats, breakdown, payments, lastSyncedAt, refresh, backend, activeNode, nodes } =
     useWallet();
-  const { t, unit, hidden, update } = usePreferences();
+  const { t, unit, hidden, update, torAll } = usePreferences();
   const amount = useAmount();
   const tor = useTorStatus();
   const cashu = useCashu();
@@ -52,7 +52,10 @@ export default function Home() {
             <AnimatedWordmark style={styles.brand} />
           </View>
           <View style={styles.topRight}>
-            {tor.state === 'on' ? <Mono style={[styles.badge, styles.badgeTor]}>TOR</Mono> : null}
+            {/* Only when this connection really uses Tor; Tor itself may still run for an earlier one. */}
+            {tor.state === 'on' && (torAll || backend?.info.onion) ? (
+              <Mono style={[styles.badge, styles.badgeTor]}>TOR</Mono>
+            ) : null}
             {network ? (
               <Mono
                 style={[styles.badge, network === 'mainnet' ? styles.badgeMain : styles.badgeTest]}>

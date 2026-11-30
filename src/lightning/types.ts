@@ -98,6 +98,12 @@ export type BackendInfo = {
   /** What the send screen accepts; drives the destination hint. */
   sendTargets: SendTarget[];
   onchainReceive: boolean;
+  /**
+   * The connection itself needs Tor (an .onion host), whatever the "everything
+   * over Tor" setting says. Drives the TOR badge: Tor may still be running for
+   * an earlier connection while this one goes direct (LAN, tailnet).
+   */
+  onion?: boolean;
 };
 
 export type ChannelState =

@@ -51,6 +51,8 @@ export async function createNwcBackend(uri: string): Promise<WalletBackend> {
         network: info.network || null,
         sendTargets: ['lightning'],
         onchainReceive: false,
+        // Relays from the URI's relay= parameters (URL-encoded wss://… values).
+        onion: /[?&]relay=[^&]*\.onion/i.test(decodeURIComponent(uri)),
       },
 
       async getSnapshot() {

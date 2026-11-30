@@ -4,7 +4,7 @@
  */
 import { checkInvoice } from './bolt11';
 import { parseLndhub } from './connection';
-import { HttpError, requestJson, toSats } from './http';
+import { HttpError, isOnionUrl, requestJson, toSats } from './http';
 import type { WalletBackend, WalletPayment } from './types';
 
 const PAYMENT_PAGE_SIZE = 50;
@@ -95,6 +95,7 @@ export async function createLndhubBackend(uri: string): Promise<WalletBackend> {
       network: null,
       sendTargets: ['lightning'],
       onchainReceive: false,
+      onion: isOnionUrl(baseUrl),
     },
 
     async getSnapshot() {

@@ -6,6 +6,7 @@
 import { checkInvoice } from './bolt11';
 import { parseLndConnect } from './connection';
 import {
+  isOnionUrl,
   type NetOptions,
   rawRequest,
   requestFirstStreamUpdate,
@@ -141,6 +142,7 @@ export async function createLndBackend(uri: string): Promise<WalletBackend> {
       network: info.chains?.[0]?.network ?? null,
       sendTargets: ['lightning', 'bitcoin'],
       onchainReceive: true,
+      onion: isOnionUrl(baseUrl),
     },
 
     async getSnapshot() {

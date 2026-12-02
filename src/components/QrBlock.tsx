@@ -1,16 +1,16 @@
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
 
 import { Image } from 'expo-image';
 
 import { useAvatar } from '@/avatar/store';
 import { BrandMark } from '@/components/BrandMark';
+import { QrCode } from '@/components/QrCode';
 import { BitcoinLogo, LightningLogo } from '@/components/QrLogos';
 import { StyleIcon } from '@/components/StyleIcon';
 import { Mono } from '@/components/ui';
-import { useT } from '@/preferences/PreferencesContext';
+import { usePreferences, useT } from '@/preferences/PreferencesContext';
 import { fonts, makeStyles, space, useTheme } from '@/theme';
 
 // Fixed, theme-independent colors: scanners need dark modules on a light background.
@@ -47,7 +47,8 @@ function CenterLogo({ value, uri }: { value: string; uri?: string }) {
  * Copying always gives the plain value.
  */
 export function groupForReading(value: string): string {
-  if (!/^[a-z0-9]{14,130}$/i.test(value)) return value;
+  // Letters and digits only: addresses and Lightning invoices (not tokens).
+  if (!/^[a-z0-9]{14,}$/i.test(value)) return value;
   const groups = value.match(/.{1,4}/g) ?? [value];
   const lines: string[] = [];
   for (let i = 0; i < groups.length; i += 6) lines.push(groups.slice(i, i + 6).join(' '));
@@ -64,6 +65,7 @@ export function QrBlock({ value, uri }: { value: string; uri?: string }) {
   const { colors } = useTheme();
   const t = useT();
   const [copied, setCopied] = useState(false);
+  const { qrStyle } = usePreferences();
   const shown = groupForReading(value);
   const grouped = shown !== value;
 
@@ -79,7 +81,7 @@ export function QrBlock({ value, uri }: { value: string; uri?: string }) {
     <View style={styles.wrap}>
       <View style={[styles.frame, { borderColor: colors.primary }]}>
         <View style={styles.card}>
-          <QRCode value={uri ?? value} size={SIZE} color={QR_DARK} backgroundColor={QR_LIGHT} quietZone={10} ecl="H" />
+          <QrCode value={uri ?? value} size={SIZE} style={qrStyle} color={QR_DARK} background={QR_LIGHT} clearCenter={0.2} />
           <View style={styles.logo} pointerEvents="none">
             <CenterLogo value={value} uri={uri} />
           </View>
@@ -108,21 +110,34 @@ export function QrBlock({ value, uri }: { value: string; uri?: string }) {
 function GroupedAddress({ value }: { value: string }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const t = useT();
+  const [open, setOpen] = useState(false);
   const groups = value.match(/.{1,4}/g) ?? [value];
   const n = groups.length;
-  return (
-    <Mono style={[styles.raw, styles.grouped]} selectable accessibilityLabel={value}>
-      {groups.map((g, i) => {
-        const mark = i < 2 || i >= n - 2;
-        const sep = i === n - 1 ? '' : (i + 1) % 6 === 0 ? '\n' : ' ';
+  // Long values (Lightning invoices): first and last line, tap for all.
+  const long = n > 30;
+  const shown = long && !open ? [...groups.slice(0, 6).map((g, i) => [g, i] as const), ['…', -1] as const, ...groups.slice(n - 6).map((g, i) => [g, n - 6 + i] as const)] : groups.map((g, i) => [g, i] as const);
+  const text = (
+    <Mono style={[styles.raw, styles.grouped]} selectable={!long} accessibilityLabel={value}>
+      {shown.map(([g, i], k) => {
+        const mark = i >= 0 && (i < 2 || i >= n - 2);
+        const last = k === shown.length - 1;
+        const sep = last ? '' : g === '…' || shown[k + 1][0] === '…' ? '\n' : (i + 1) % 6 === 0 ? '\n' : ' ';
         return (
-          <Mono key={i} style={[styles.span, mark && [styles.mark, { color: colors.primary }]]}>
+          <Mono key={k} style={[styles.span, mark && [styles.mark, { color: colors.primary }], g === '…' && { color: colors.textDim }]}>
             {g}
             <Mono style={styles.span}>{sep}</Mono>
           </Mono>
         );
       })}
     </Mono>
+  );
+  if (!long) return text;
+  return (
+    <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityLabel={open ? t('qr.less') : t('qr.more')}>
+      {text}
+      <Mono style={[styles.more, { color: colors.accent }]}>{open ? t('qr.less') : t('qr.more')}</Mono>
+    </Pressable>
   );
 }
 
@@ -147,11 +162,11 @@ const useStyles = makeStyles((colors) =>
   StyleSheet.create({
     wrap: { gap: space.md, alignItems: 'stretch' },
     frame: { alignSelf: 'center', borderWidth: 2, borderRadius: 28, padding: 6 },
-    card: { borderRadius: 22, overflow: 'hidden', backgroundColor: QR_LIGHT, padding: 8 },
+    card: { borderRadius: 22, overflow: 'hidden', backgroundColor: QR_LIGHT, padding: 18 },
     logo: {
       position: 'absolute',
-      left: 8 + SIZE / 2 - LOGO / 2,
-      top: 8 + SIZE / 2 - LOGO / 2,
+      left: 18 + SIZE / 2 - LOGO / 2,
+      top: 18 + SIZE / 2 - LOGO / 2,
       width: LOGO,
       height: LOGO,
       borderRadius: LOGO / 2,
@@ -162,6 +177,7 @@ const useStyles = makeStyles((colors) =>
     raw: { fontSize: 11, color: colors.textDim, lineHeight: 16 },
     span: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 24, color: colors.text, letterSpacing: 0.5 },
     mark: { fontFamily: fonts.bold },
+    more: { fontSize: 12, textAlign: 'center', marginTop: 4 },
     grouped: {
       fontFamily: fonts.medium,
       fontSize: 15,

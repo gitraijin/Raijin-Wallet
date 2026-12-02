@@ -39,6 +39,8 @@ export type Preferences = {
   haptics: boolean;
   /** Shaking the phone hides/shows amounts, like the eye button. */
   shakeToHide: boolean;
+  /** Shape of QR code modules. */
+  qrStyle: 'square' | 'rounded' | 'dots';
   /** System notification when a payment arrives. */
   notifications: boolean;
   /** Block screenshots/recording and hide the app switcher preview. */
@@ -77,6 +79,7 @@ function sanitize(raw: unknown, fallback: Preferences): Preferences {
     scanlines: typeof v.scanlines === 'boolean' ? v.scanlines : fallback.scanlines,
     haptics: typeof v.haptics === 'boolean' ? v.haptics : fallback.haptics,
     shakeToHide: typeof v.shakeToHide === 'boolean' ? v.shakeToHide : fallback.shakeToHide,
+    qrStyle: v.qrStyle === 'square' || v.qrStyle === 'rounded' || v.qrStyle === 'dots' ? v.qrStyle : fallback.qrStyle,
     notifications: typeof v.notifications === 'boolean' ? v.notifications : fallback.notifications,
     screenProtection: typeof v.screenProtection === 'boolean' ? v.screenProtection : fallback.screenProtection,
     pinLimit: (['always', '1000', '10000', '100000', 'never'] as const).includes(v.pinLimit as Preferences['pinLimit'])
@@ -102,6 +105,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       scanlines: false,
       haptics: true,
       shakeToHide: true,
+      qrStyle: 'rounded',
       notifications: true,
       screenProtection: true,
       pinLimit: '10000',
@@ -141,6 +145,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       scanlines: false,
       haptics: true,
       shakeToHide: true,
+      qrStyle: 'rounded',
       notifications: true,
       screenProtection: true,
       pinLimit: '10000',

@@ -79,6 +79,16 @@ export default function Settings() {
           value={prefs.unit}
           onChange={(unit) => prefs.update({ unit })}
         />
+        <Label style={styles.gap}>{t('qr.style')}</Label>
+        <Segmented
+          options={[
+            { value: 'rounded', label: t('qr.style.rounded') },
+            { value: 'dots', label: t('qr.style.dots') },
+            { value: 'square', label: t('qr.style.square') },
+          ]}
+          value={prefs.qrStyle}
+          onChange={(qrStyle) => prefs.update({ qrStyle })}
+        />
         <Label style={styles.gap}>{t('settings.currency')}</Label>
         <Chips options={currencyOptions} value={prefs.fiat} onChange={(fiat) => prefs.update({ fiat })} />
         {prefs.fiat !== 'off' ? (

@@ -107,6 +107,8 @@ export type SilentPaymentsStatus = {
   scanning: boolean;
   /** Stopped by the user; nothing is scanned until resumed. */
   paused: boolean;
+  /** "Wi-Fi only" is on and the device is on mobile data. */
+  waitingForWifi: boolean;
   error: string | null;
 };
 

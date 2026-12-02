@@ -192,9 +192,11 @@ export class OnchainWallet {
   }
 
   /** Scanner progress, or null before the first scan. */
-  spStatus(): { birthday: number; scanned: number; coins: number; paused: boolean } | null {
+  spStatus(): { birthday: number; scanned: number; coins: number; paused: boolean; waitingForWifi: boolean } | null {
     const s = this.spScanner?.state;
-    return s ? { birthday: s.birthday, scanned: s.scanned, coins: s.coins.length, paused: !!s.paused } : null;
+    return s
+      ? { birthday: s.birthday, scanned: s.scanned, coins: s.coins.length, paused: !!s.paused, waitingForWifi: this.spScanner!.waitingForWifi }
+      : null;
   }
 
   async spPause() {

@@ -10,6 +10,7 @@
  * Electrum like its other addresses (balance, history, spending).
  */
 import { hex } from '@scure/base';
+import * as Network from 'expo-network';
 
 import { RaijinTor } from '../../modules/raijin-tor';
 import { rawRequest } from '@/lightning/http';
@@ -37,6 +38,38 @@ export async function setCustomSpServer(url: string | null): Promise<void> {
   }
   if (!/^https?:\/\/[^\s/]+$/i.test(v)) throw new Error('Enter a server URL like https://sp.example.com');
   await SecureStore.setItemAsync(SERVER_KEY, v);
+}
+
+const WIFI_ONLY_KEY = 'raijin.sp.wifiOnly.v1';
+
+/** Scan only on Wi-Fi/Ethernet (about 150 KB per block, ~20 MB a day). */
+export async function getSpWifiOnly(): Promise<boolean> {
+  return (await SecureStore.getItemAsync(WIFI_ONLY_KEY)) === '1';
+}
+
+export async function setSpWifiOnly(on: boolean): Promise<void> {
+  if (on) await SecureStore.setItemAsync(WIFI_ONLY_KEY, '1');
+  else await SecureStore.deleteItemAsync(WIFI_ONLY_KEY);
+}
+
+/** True when scanning must wait: Wi-Fi only is on and we are on mobile data. */
+async function mustWaitForWifi(): Promise<boolean> {
+  if (!(await getSpWifiOnly())) return false;
+  try {
+    const s = await Network.getNetworkStateAsync();
+    // Desktop/web report UNKNOWN: no mobile data there, scan.
+    return s.type === Network.NetworkStateType.CELLULAR;
+  } catch {
+    return false;
+  }
+}
+
+/** Rough download and time for scanning blocks `from`..`to` (shown before a long rescan). */
+export function spScanEstimate(from: number, to: number): { bytes: number; minutes: number } {
+  // Measured 2026-12: blocks before ~790k carry few Taproot spends.
+  const light = Math.max(0, Math.min(to, 789_999) - from + 1);
+  const heavy = Math.max(0, to - Math.max(from, 790_000) + 1);
+  return { bytes: light * 30_000 + heavy * 150_000, minutes: light / 1000 + heavy / 200 };
 }
 
 export type SpCoin = {
@@ -127,6 +160,8 @@ export type TxOutputs = { vout: number; xonly: Uint8Array; value: number }[];
 
 export class SpScanner {
   state: SpState;
+  /** The last run stopped because Wi-Fi only is on and we are on mobile data. */
+  waitingForWifi = false;
   private running: Promise<void> | null = null;
 
   constructor(
@@ -201,6 +236,8 @@ export class SpScanner {
     const PARALLEL = 4;
     let next = this.state.scanned + 1;
     while (next <= tip && !this.state.paused) {
+      this.waitingForWifi = await mustWaitForWifi();
+      if (this.waitingForWifi) break;
       const heights: number[] = [];
       for (let h = next; h <= tip && heights.length < PARALLEL; h++) heights.push(h);
       const blocks = await Promise.all(heights.map((h) => fetchIndex(server, h)));

@@ -6,7 +6,7 @@ import { QrBlock } from '@/components/QrBlock';
 import { Button, ErrorText, Header, Input, Label, Mono, Screen, Segmented } from '@/components/ui';
 import type { SilentPaymentsStatus } from '@/lightning/types';
 import { errorMessage } from '@/lib/format';
-import { DEFAULT_SP_SERVER, getSpServer } from '@/onchain/spscan';
+import { DEFAULT_SP_SERVER, getSpServer, spScanEstimate } from '@/onchain/spscan';
 import { useT } from '@/preferences/PreferencesContext';
 import { useAmount } from '@/preferences/useAmount';
 import { makeStyles, space, useTheme } from '@/theme';
@@ -140,8 +140,17 @@ function OnchainReceive() {
   );
 }
 
+function formatBytes(n: number): string {
+  return n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(n / 1e6))} MB`;
+}
+
+function formatMinutes(m: number): string {
+  return m >= 90 ? `${Math.round(m / 60)} h` : `${Math.max(1, Math.round(m))} min`;
+}
+
 function SilentPaymentReceive() {
   const styles = useStyles();
+  const { colors } = useTheme();
   const { backend } = useWallet();
   const t = useT();
   const sp = backend!.silentPayments!;
@@ -170,20 +179,27 @@ function SilentPaymentReceive() {
       setStatus(sp.status());
     }
   };
+  // A long rescan costs a lot of data: show the estimate and ask once more.
+  const fromHeight = Number(from.trim());
+  const fromValid =
+    from.trim() !== '' && Number.isInteger(fromHeight) && fromHeight >= 709632 && (!status || fromHeight <= status.tip);
+  const estimate = fromValid && status ? spScanEstimate(fromHeight, status.tip) : null;
+  const big = !!estimate && estimate.bytes > 50_000_000;
+  const [confirmed, setConfirmed] = useState(false);
   const rescan = async () => {
     setError(null);
-    const height = Number(from.trim());
-    if (!Number.isInteger(height) || height < 709632 || (status && height > status.tip)) {
+    if (!fromValid) {
       setError(t('receive.spRescanInvalid'));
       return;
     }
-    try {
-      await sp.rescanFrom(height);
-      setFrom('');
-      setStatus(sp.status());
-    } catch (e) {
-      setError(errorMessage(e));
+    if (big && !confirmed) {
+      setConfirmed(true);
+      return;
     }
+    await act(async () => {
+      await sp.rescanFrom(fromHeight);
+      setFrom('');
+    });
   };
 
   return (
@@ -196,6 +212,8 @@ function SilentPaymentReceive() {
         <Mono style={styles.hint}>
           {status.paused
             ? t('receive.spPaused', { scanned: status.scanned })
+            : status.waitingForWifi
+              ? t('receive.spWaitingWifi', { scanned: status.scanned })
             : status.error
               ? t('receive.spError', { error: status.error })
               : status.scanning && status.scanned < status.tip
@@ -210,11 +228,31 @@ function SilentPaymentReceive() {
       ) : null}
       <View style={styles.field}>
         <Label>{t('receive.spRescan')}</Label>
-        <Input value={from} onChangeText={setFrom} keyboardType="number-pad" placeholder="709632" />
+        <Input
+          value={from}
+          onChangeText={(v) => {
+            setFrom(v);
+            setConfirmed(false);
+          }}
+          keyboardType="number-pad"
+          placeholder={status ? String(status.tip) : ''}
+        />
         <Mono style={styles.hint}>{t('receive.spRescanHint')}</Mono>
+        {estimate ? (
+          <Mono style={[styles.hint, big && { color: colors.danger }]}>
+            {t('receive.spEstimate', { size: formatBytes(estimate.bytes), time: formatMinutes(estimate.minutes) })}
+          </Mono>
+        ) : null}
       </View>
       <ErrorText>{error}</ErrorText>
-      {from.trim() ? <Button label={t('receive.spRescanStart')} variant="secondary" onPress={rescan} /> : null}
+      {from.trim() ? (
+        <Button
+          label={big && confirmed ? t('receive.spRescanConfirm') : t('receive.spRescanStart')}
+          variant={big && confirmed ? 'primary' : 'secondary'}
+          loading={busy}
+          onPress={rescan}
+        />
+      ) : null}
     </View>
   );
 }

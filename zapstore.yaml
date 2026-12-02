@@ -10,10 +10,11 @@ description: |
   Raijin Wallet connects to the node you run and puts it in your pocket.
   No custodian. No middleman. No permission needed.
 
-  - Connect your own node: **LND**, **Nostr Wallet Connect** or **LNDHub**
+  - Connect your own node: **LND**, **Nostr Wallet Connect** or **LNDHub**, or start an on-chain wallet right away
   - Lightning, on-chain and Cashu ecash in one place
+  - **Payjoin** and **Silent Payments** for more on-chain privacy
   - Built-in Tor, PIN, biometrics and a duress wallet
-  - Two looks: the terminal style and the calmer Fujin style, plus many themes
+  - Three looks (Kumo, Fujin, terminal) and many themes
   - Nine languages: English, German, Spanish, French, Italian, Portuguese, Japanese, Chinese, Russian
 
   Raijin Wallet is beta software. Start with small amounts.

@@ -296,6 +296,13 @@ function MotionPanel() {
         variant="ghost"
         onPress={() => prefs.update({ haptics: !prefs.haptics })}
       />
+      <Info k={t('shake.setting')} v={prefs.shakeToHide ? t('common.on') : t('common.off')} />
+      <Button
+        label={prefs.shakeToHide ? t('shake.off') : t('shake.on')}
+        variant="ghost"
+        onPress={() => prefs.update({ shakeToHide: !prefs.shakeToHide })}
+      />
+      <Mono style={styles.dim}>{t('shake.hint')}</Mono>
       <Info k={t('notify.setting')} v={prefs.notifications ? t('common.on') : t('common.off')} />
       <Mono style={styles.dim}>{backgroundChecksAvailable ? t('notify.hint') : t('notify.hintDesktop')}</Mono>
       {note ? <Mono style={styles.dim}>{`> ${note}`}</Mono> : null}

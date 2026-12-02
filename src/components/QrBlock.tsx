@@ -3,7 +3,11 @@ import { useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
+import { Image } from 'expo-image';
+
+import { useAvatar } from '@/avatar/store';
 import { BrandMark } from '@/components/BrandMark';
+import { BitcoinLogo, LightningLogo } from '@/components/QrLogos';
 import { StyleIcon } from '@/components/StyleIcon';
 import { Mono } from '@/components/ui';
 import { useT } from '@/preferences/PreferencesContext';
@@ -13,7 +17,28 @@ import { fonts, makeStyles, space, useTheme } from '@/theme';
 const QR_DARK = '#07080B';
 const QR_LIGHT = '#FFFFFF';
 const SIZE = 240;
-const LOGO = 46;
+const LOGO = 50;
+
+/** What the code carries, for the logo in the middle. */
+function qrKind(value: string, uri?: string): 'bitcoin' | 'lightning' | 'other' {
+  const u = (uri ?? value).trim();
+  if (/^lightning:/i.test(u) || /^ln(bc|tb|bcrt|url)/i.test(value)) return 'lightning';
+  if (/^bitcoin:/i.test(u) || /^(bc|tb|bcrt|sp|tsp|sprt)1[a-z0-9]+$/i.test(value) || /^[13mn2][1-9A-HJ-NP-Za-km-z]{25,39}$/.test(value)) return 'bitcoin';
+  return 'other';
+}
+
+/** Middle of the code: the user's own picture, else Bitcoin/Lightning logo, else the Raijin mark. */
+function CenterLogo({ value, uri }: { value: string; uri?: string }) {
+  const avatar = useAvatar();
+  const inner = LOGO - 8;
+  if (avatar) {
+    return <Image source={{ uri: avatar }} style={{ width: inner, height: inner, borderRadius: inner / 2 }} contentFit="cover" autoplay />;
+  }
+  const kind = qrKind(value, uri);
+  if (kind === 'bitcoin') return <BitcoinLogo size={inner} />;
+  if (kind === 'lightning') return <LightningLogo size={inner} />;
+  return <BrandMark size={inner - 4} />;
+}
 
 /**
  * Addresses in groups of four ("bc1q w508 d6qe …"), six groups per line:
@@ -56,7 +81,7 @@ export function QrBlock({ value, uri }: { value: string; uri?: string }) {
         <View style={styles.card}>
           <QRCode value={uri ?? value} size={SIZE} color={QR_DARK} backgroundColor={QR_LIGHT} quietZone={10} ecl="H" />
           <View style={styles.logo} pointerEvents="none">
-            <BrandMark size={LOGO - 10} />
+            <CenterLogo value={value} uri={uri} />
           </View>
         </View>
       </View>

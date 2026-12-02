@@ -37,6 +37,8 @@ export type Preferences = {
   scanlines: boolean;
   /** Vibration feedback on payments and confirmations. */
   haptics: boolean;
+  /** Shaking the phone hides/shows amounts, like the eye button. */
+  shakeToHide: boolean;
   /** System notification when a payment arrives. */
   notifications: boolean;
   /** Block screenshots/recording and hide the app switcher preview. */
@@ -74,6 +76,7 @@ function sanitize(raw: unknown, fallback: Preferences): Preferences {
     motion: v.motion === 'on' || v.motion === 'off' || v.motion === 'auto' ? v.motion : fallback.motion,
     scanlines: typeof v.scanlines === 'boolean' ? v.scanlines : fallback.scanlines,
     haptics: typeof v.haptics === 'boolean' ? v.haptics : fallback.haptics,
+    shakeToHide: typeof v.shakeToHide === 'boolean' ? v.shakeToHide : fallback.shakeToHide,
     notifications: typeof v.notifications === 'boolean' ? v.notifications : fallback.notifications,
     screenProtection: typeof v.screenProtection === 'boolean' ? v.screenProtection : fallback.screenProtection,
     pinLimit: (['always', '1000', '10000', '100000', 'never'] as const).includes(v.pinLimit as Preferences['pinLimit'])
@@ -98,6 +101,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       motion: 'auto',
       scanlines: false,
       haptics: true,
+      shakeToHide: true,
       notifications: true,
       screenProtection: true,
       pinLimit: '10000',
@@ -136,6 +140,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       motion: 'auto',
       scanlines: false,
       haptics: true,
+      shakeToHide: true,
       notifications: true,
       screenProtection: true,
       pinLimit: '10000',

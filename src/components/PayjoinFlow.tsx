@@ -7,7 +7,7 @@ import { useMotion } from '@/motion';
 import { Mono } from '@/components/ui';
 import { useT } from '@/preferences/PreferencesContext';
 import { useAmount } from '@/preferences/useAmount';
-import { makeStyles, space, useTheme } from '@/theme';
+import { makeStyles, shape, space, useTheme } from '@/theme';
 
 export type Flow = { yours: bigint; theirs: bigint; toReceiver: bigint; change: bigint; fee: bigint };
 
@@ -124,7 +124,8 @@ function Out({ label, value, color }: { label: string; value: string; color: str
 const useStyles = makeStyles((colors) =>
   StyleSheet.create({
     box: {
-      borderWidth: 1,
+      borderWidth: shape.soft ? 0 : 1,
+      borderRadius: shape.radius,
       borderColor: colors.border,
       backgroundColor: colors.surface,
       padding: space.md,

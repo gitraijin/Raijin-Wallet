@@ -59,7 +59,13 @@ export function plainText(text: string): string {
         .trim(),
     )
     .filter(Boolean);
-  return lines.map((l) => (l.startsWith('• ') ? '• ' + cap(l.slice(2)) : cap(l))).join(' ');
+  // Sentences inside a line start with a capital too ("… undone. Check the address.").
+  // Not after abbreviations ("e.g. foo", "z. b. …").
+  const sentences = (l: string) =>
+    l.replace(/([.!?]) (\p{Ll})/gu, (m: string, p: string, c: string, at: number) =>
+      /(?:^|[\s(])(?:e\.g|i\.e|etc|vs|approx|ca|bzw|z\. ?b|d\. ?h|u\. ?a)$/i.test(l.slice(Math.max(0, at - 8), at)) ? m : `${p} ${c.toLocaleUpperCase()}`,
+    );
+  return lines.map((l) => sentences(l.startsWith('• ') ? '• ' + cap(l.slice(2)) : cap(l))).join(' ');
 }
 
 export function translator(lang: Lang, plain = false): Translate {

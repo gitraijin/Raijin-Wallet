@@ -197,7 +197,7 @@ export const ru: Dict = {
   "send.payjoinFallback": "> payjoin не удался; отправлена обычная транзакция.",
   "send.spDetected": "> адрес silent payment: on-chain платёж на новый taproot-выход.",
   "send.spUnsupported": "Этот кошелёк не может платить на адреса silent payment. Используйте собственный bitcoin-кошелёк приложения.",
-  "receive.kindAddress": "адрес bc1q",
+  "receive.kindAddress": "адрес",
   "receive.kindSp": "silent payment",
   "receive.spHint": "> один постоянный адрес для всех платежей. каждый платёж всё равно приходит на новый taproot-выход, который можете найти только вы.\n> приложение находит их, проверяя новые блоки по индексу на {server}; сервер ничего не узнаёт о ваших платежах.",
   "receive.spAddress": "адрес silent payment",

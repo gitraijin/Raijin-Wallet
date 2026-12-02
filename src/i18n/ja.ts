@@ -197,7 +197,7 @@ export const ja: Dict = {
   "send.payjoinFallback": "> payjoin はできませんでした。通常のトランザクションを送信しました。",
   "send.spDetected": "> サイレントペイメントアドレス：新しい taproot 出力へのオンチェーン支払い。",
   "send.spUnsupported": "このウォレットはサイレントペイメントアドレスに支払えません。アプリ内のビットコインウォレットを使ってください。",
-  "receive.kindAddress": "bc1q アドレス",
+  "receive.kindAddress": "アドレス",
   "receive.kindSp": "サイレントペイメント",
   "receive.spHint": "> すべての支払いに使える固定アドレス。それでも各支払いは、あなたにしか見つけられない新しい taproot 出力に届きます。\n> アプリは {server} のインデックスで新しいブロックを調べて見つけます。サーバーはあなたの支払いについて何も知りません。",
   "receive.spAddress": "サイレントペイメントアドレス",

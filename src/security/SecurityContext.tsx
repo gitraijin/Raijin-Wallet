@@ -1,3 +1,4 @@
+import { DEMO } from '@/lib/demo';
 import {
   createContext,
   type ReactNode,
@@ -72,7 +73,8 @@ export function SecurityProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       const [pin, bio, available] = await Promise.all([hasPin(), isBiometricsEnabled(), deviceBiometrics()]);
-      setPinSet(pin);
+      // Screenshot build: no PIN screens, no lock.
+      setPinSet(pin || DEMO);
       setBiometricsEnabledState(bio && available);
       setBiometricsAvailable(available);
       if (pin) setRequest({ id: nextRequestId++, mode: 'unlock' });
@@ -123,7 +125,7 @@ export function SecurityProvider({ children }: { children: ReactNode }) {
 
   const authenticate = useCallback(
     (reason: string) => {
-      if (!pinSet) return Promise.resolve(true);
+      if (!pinSet || DEMO) return Promise.resolve(true);
       return new Promise<boolean>((resolve) => {
         resolverRef.current?.(false);
         resolverRef.current = resolve;

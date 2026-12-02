@@ -62,7 +62,7 @@ function AddCard({ glyph, title, sub, onPress }: { glyph: string; title: string;
 
 function NodeCard({ node, active }: { node: NodeEntry; active: boolean }) {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, uiStyle } = useTheme();
   const { switchNode, renameNode, removeNode, status } = useWallet();
   const security = useSecurity();
   const t = useT();
@@ -149,7 +149,7 @@ function NodeCard({ node, active }: { node: NodeEntry; active: boolean }) {
             accessibilityRole="button"
             accessibilityLabel={t('nodes.use', { name: node.name })}>
             <Mono style={styles.name} numberOfLines={1}>
-              {active ? `> ${node.name}` : node.name}
+              {active && !isPlain(uiStyle) ? `> ${node.name}` : node.name}
             </Mono>
             {!active ? <Mono style={styles.hint}>{t('nodes.tapToUse')}</Mono> : null}
           </Pressable>

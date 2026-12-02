@@ -216,7 +216,7 @@ export const it: Dict = {
   'send.payjoinFallback': '> payjoin non riuscito; è stata inviata la transazione normale.',
   'send.spDetected': '> indirizzo silent payment: pagamento on-chain a una nuova uscita taproot.',
   'send.spUnsupported': 'Questo wallet non può pagare indirizzi silent payment. Usa il wallet bitcoin dell\'app.',
-  'receive.kindAddress': 'indirizzo bc1q',
+  'receive.kindAddress': 'indirizzo',
   'receive.kindSp': 'silent payment',
   'receive.spHint': '> un indirizzo fisso per ogni pagamento. ogni pagamento arriva comunque su una nuova uscita taproot che solo tu puoi trovare.\n> l\'app li trova scansionando i nuovi blocchi con l\'indice su {server}, che non sa nulla dei tuoi pagamenti.',
   'receive.spAddress': 'indirizzo silent payment',

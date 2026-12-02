@@ -216,7 +216,7 @@ export const es: Dict = {
   'send.payjoinFallback': '> payjoin no fue posible; se envió la transacción normal.',
   'send.spDetected': '> dirección silent payment: pago on-chain a una salida taproot nueva.',
   'send.spUnsupported': 'Esta cartera no puede pagar a direcciones silent payment. Usa la cartera bitcoin propia de la app.',
-  'receive.kindAddress': 'dirección bc1q',
+  'receive.kindAddress': 'dirección',
   'receive.kindSp': 'silent payment',
   'receive.spHint': '> una dirección fija para cada pago. cada pago llega igualmente a una salida taproot nueva que solo tú puedes encontrar.\n> la app los encuentra revisando los bloques nuevos con el índice de {server}, que no sabe nada de tus pagos.',
   'receive.spAddress': 'dirección silent payment',

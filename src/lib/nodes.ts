@@ -1,4 +1,5 @@
 import { getRandomBytes } from 'expo-crypto';
+import { DEMO, DEMO_NODE_ID, DEMO_URI } from '@/lib/demo';
 import * as SecureStore from '@/lib/secure-store';
 
 import { type ConnectionKind, detectConnection } from '@/lightning/connection';
@@ -29,6 +30,8 @@ function newId(): string {
 
 export async function loadNodeIndex(): Promise<NodeIndex> {
   const raw = await SecureStore.getItemAsync(INDEX_KEY, STORE_OPTIONS);
+  // Screenshot build: start with the made-up demo wallet.
+  if (!raw && DEMO) return { nodes: [{ id: DEMO_NODE_ID, name: 'Raijin Demo', kind: 'onchain' }], activeId: DEMO_NODE_ID };
   if (!raw) return EMPTY;
   try {
     const parsed = JSON.parse(raw) as NodeIndex;
@@ -45,6 +48,7 @@ async function saveNodeIndex(index: NodeIndex): Promise<void> {
 }
 
 export async function loadNodeUri(id: string): Promise<string | null> {
+  if (DEMO && id === DEMO_NODE_ID) return DEMO_URI;
   return SecureStore.getItemAsync(uriKey(id), STORE_OPTIONS);
 }
 

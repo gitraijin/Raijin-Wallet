@@ -218,7 +218,7 @@ export const en = {
   'send.payjoinFallback': '> payjoin was not possible; the normal transaction was sent.',
   'send.spDetected': '> silent payment address: on-chain payment to a fresh taproot output.',
   'send.spUnsupported': 'This wallet cannot pay silent payment addresses. Use the app\'s own bitcoin wallet.',
-  'receive.kindAddress': 'bc1q address',
+  'receive.kindAddress': 'address',
   'receive.kindSp': 'silent payment',
   'receive.spHint': '> one static address for every payment. each payment still lands on a fresh taproot output that only you can find.\n> the app finds them by scanning new blocks with the index on {server}. it learns nothing about your payments.',
   'receive.spAddress': 'silent payment address',

@@ -78,7 +78,7 @@ export const dePlain: Partial<Dict> = {
   "send.payjoinFallback": "Payjoin ging nicht. Die normale Transaktion wurde gesendet.",
   "send.spDetected": "Silent-Payment-Adresse: On-Chain-Zahlung an einen neuen Taproot-Ausgang.",
   "send.spUnsupported": "Diese Wallet kann nicht an Silent-Payment-Adressen zahlen. Nimm die eigene Bitcoin-Wallet der App.",
-  "receive.kindAddress": "bc1q-Adresse",
+  "receive.kindAddress": "Adresse",
   "receive.kindSp": "Silent Payment",
   "receive.spHint": "Eine feste Adresse für jede Zahlung. Jede Zahlung landet trotzdem auf einem neuen Taproot-Ausgang, den nur du findest.\nDie App findet sie, indem sie neue Blöcke mit dem Index auf {server} durchsucht. Der erfährt nichts über deine Zahlungen.",
   "receive.spAddress": "Silent-Payment-Adresse",

@@ -197,7 +197,7 @@ export const zh: Dict = {
   "send.payjoinFallback": "> payjoin 未成功；已发送普通交易。",
   "send.spDetected": "> 静默支付地址：链上支付到一个新的 taproot 输出。",
   "send.spUnsupported": "此钱包无法支付到静默支付地址。请使用应用自带的比特币钱包。",
-  "receive.kindAddress": "bc1q 地址",
+  "receive.kindAddress": "地址",
   "receive.kindSp": "静默支付",
   "receive.spHint": "> 一个固定地址用于所有付款。每笔付款仍会进入一个只有你能找到的新 taproot 输出。\n> 应用通过 {server} 上的索引扫描新区块来找到它们；服务器对你的付款一无所知。",
   "receive.spAddress": "静默支付地址",

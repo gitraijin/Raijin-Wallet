@@ -21,7 +21,7 @@ export type ResultKind = 'success' | 'pending' | 'error';
  */
 export function ResultMark({ kind, label }: { kind: ResultKind; label: string }) {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, uiStyle } = useTheme();
   const motion = useMotion();
   const haptic = useHaptics();
   const scale = useSharedValue(motion && kind === 'success' ? 0.4 : 1);
@@ -62,7 +62,8 @@ export function ResultMark({ kind, label }: { kind: ResultKind; label: string })
       <Animated.View style={markStyle}>
         <Mono style={[styles.bolt, { color }]}>{kind === 'success' ? 'ϟ' : kind === 'error' ? '✕' : '…'}</Mono>
       </Animated.View>
-      <Mono style={[styles.label, { color }]}>{label}</Mono>
+      {/* "[ OK ]" / "[ .. ]" are terminal details: the other styles show the mark alone. */}
+      {uiStyle === 'terminal' ? <Mono style={[styles.label, { color }]}>{label}</Mono> : null}
     </View>
   );
 }

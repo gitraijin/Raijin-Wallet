@@ -23,10 +23,12 @@ website: https://raijinhub.com/wallet/
 tags: [bitcoin, lightning, wallet, nostr, cashu, tor]
 icon: ./assets/images/icon.png
 images:
-  - ./assets/zapstore/01-fujin-0.png
-  - ./assets/zapstore/02-terminal-0.png
-  - ./assets/zapstore/03-fujin-1.png
-  - ./assets/zapstore/04-terminal-2.png
-  - ./assets/zapstore/05-fujin-3.png
-  - ./assets/zapstore/06-terminal-1.png
+  - ./assets/zapstore/01-kumo-home.png
+  - ./assets/zapstore/02-kumo-receive-sp.png
+  - ./assets/zapstore/03-kumo-payjoin.png
+  - ./assets/zapstore/04-kumo-menu.png
+  - ./assets/zapstore/05-kumo-send-confirm.png
+  - ./assets/zapstore/06-kumo-nodes.png
+  - ./assets/zapstore/07-fujin-home.png
+  - ./assets/zapstore/08-terminal-home.png
 supported_nips: ["47", "57"]

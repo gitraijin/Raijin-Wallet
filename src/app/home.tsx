@@ -190,7 +190,7 @@ export default function Home() {
           <Label style={styles.sectionLabel}>{t('home.transactions')}</Label>
           {payments.length > 0 ? (
             <Pressable onPress={() => router.push('/history')} hitSlop={12}>
-              <Mono style={styles.more}>{`[${t('history.showAll')}]`}</Mono>
+              <Mono style={styles.more}>{fujin ? t('history.showAll') : `[${t('history.showAll')}]`}</Mono>
             </Pressable>
           ) : null}
         </View>

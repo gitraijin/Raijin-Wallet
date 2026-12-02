@@ -5,7 +5,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { Mono } from '@/components/ui';
 import { useT } from '@/preferences/PreferencesContext';
-import { fonts, makeStyles, space, useTheme } from '@/theme';
+import { fonts, isPlain, makeStyles, shape, space, useTheme } from '@/theme';
 
 import { useHaptics, useMotion } from './index';
 
@@ -29,7 +29,8 @@ export function HoldButton({
   disabled?: boolean;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, uiStyle } = useTheme();
+  const plain = isPlain(uiStyle);
   const t = useT();
   const motion = useMotion();
   const haptic = useHaptics();
@@ -95,7 +96,7 @@ export function HoldButton({
       ) : (
         <View style={styles.content}>
           <Mono style={[styles.label, { color: blocks > BLOCKS / 2 ? colors.onPrimary : colors.primary }]}>
-            {label.toUpperCase()}
+            {plain ? label : label.toUpperCase()}
           </Mono>
           <Mono style={[styles.bar, { color: blocks > BLOCKS / 2 ? colors.onPrimary : colors.textDim }]}>
             {blocks === 0 ? t('hold.label') : bar}
@@ -108,8 +109,10 @@ export function HoldButton({
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
+    // Rounded like the other buttons in Fujin/Kumo; Kumo is a pill.
     button: {
-      borderWidth: 1,
+      borderWidth: shape.soft ? 1.5 : 1,
+      borderRadius: shape.soft ? shape.pill : shape.radius,
       minHeight: 58,
       justifyContent: 'center',
       alignItems: 'center',
@@ -119,7 +122,7 @@ const useStyles = makeStyles(() =>
     disabled: { opacity: 0.35 },
     fill: { position: 'absolute', left: 0, top: 0, bottom: 0 },
     content: { alignItems: 'center', gap: 2 },
-    label: { fontFamily: fonts.bold, fontSize: 13, letterSpacing: 2 },
+    label: { fontFamily: fonts.bold, fontSize: shape.radius > 0 ? 16 : 13, letterSpacing: shape.radius > 0 ? 0 : 2 },
     bar: { fontSize: 11, letterSpacing: 1 },
   }),
 );

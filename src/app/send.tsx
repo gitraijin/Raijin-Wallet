@@ -18,6 +18,7 @@ import {
   Segmented,
 } from '@/components/ui';
 import type { TKey } from '@/i18n';
+import { PayjoinFlow } from '@/components/PayjoinFlow';
 import { destinationText, parsePaymentInput } from '@/lib/bitcoin';
 import { errorMessage, truncateMiddle } from '@/lib/format';
 import type { QuoteDetail, SendQuote, SendResult } from '@/lightning';
@@ -217,7 +218,12 @@ export default function Send() {
               onPress={() => void Clipboard.setStringAsync(result.txid!)}
             />
           ) : null}
-          {result.payjoin ? (
+          {result.payjoinFlow ? (
+            <>
+              <Mono style={styles.hint}>{t('pj.text')}</Mono>
+              <PayjoinFlow flow={result.payjoinFlow} />
+            </>
+          ) : result.payjoin ? (
             <Mono style={styles.hint}>{t(result.payjoin === 'used' ? 'send.payjoinUsed' : 'send.payjoinFallback')}</Mono>
           ) : null}
         </View>

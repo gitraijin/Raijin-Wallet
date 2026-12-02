@@ -7,7 +7,7 @@
  * from the app's seed in secure storage).
  */
 import { parsePaymentInput } from '@/lib/bitcoin';
-import type { FeeEstimate, OnchainSendRequest, SendQuote, Utxo, WalletBackend, WalletPayment, WalletSnapshot } from '@/lightning/types';
+import type { FeeEstimate, OnchainSendRequest, SendQuote, SendResult, Utxo, WalletBackend, WalletPayment, WalletSnapshot } from '@/lightning/types';
 
 import { loadSeed, parseOnchainUri, stateKey } from './keys';
 import { payjoinEndpointOk } from './payjoin';
@@ -79,12 +79,21 @@ export async function createOnchainBackend(uri: string): Promise<WalletBackend> 
       details,
       confirm: async () => {
         let payjoin: 'used' | 'fallback' | undefined;
+        let payjoinFlow: SendResult['payjoinFlow'];
         let txid: string | undefined;
         if (pj) {
           try {
             const joined = await wallet.payjoin(draft, pj);
             txid = await wallet.broadcast(joined.hex);
             payjoin = 'used';
+            const f = joined.flow;
+            payjoinFlow = {
+              yours: BigInt(f.yours),
+              theirs: BigInt(f.theirs),
+              toReceiver: BigInt(f.toReceiver),
+              change: BigInt(f.change),
+              fee: BigInt(f.fee),
+            };
           } catch {
             // BIP78: whatever went wrong, the original transaction goes out.
             payjoin = 'fallback';
@@ -92,7 +101,7 @@ export async function createOnchainBackend(uri: string): Promise<WalletBackend> 
         }
         if (!txid) txid = await wallet.broadcast(draft.hex);
         void sync().catch(() => {});
-        return { state: 'pending', txid, payjoin };
+        return { state: 'pending', txid, payjoin, payjoinFlow };
       },
     };
   };

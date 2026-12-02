@@ -5,6 +5,7 @@ import { Linking, View, StyleSheet } from 'react-native';
 
 import { AppIconPicker } from '@/components/AppIconPicker';
 import { ElectrumPanel } from '@/components/ElectrumPanel';
+import { SilentPaymentsPanel } from '@/components/SilentPaymentsPanel';
 import { ProgressBar } from '@/motion/ProgressBar';
 import { desktop } from '@/lib/desktop';
 import { backgroundChecksAvailable, ensureNotificationPermission } from '@/notify';
@@ -124,6 +125,7 @@ export default function Settings() {
       <TorPanel />
 
       <ElectrumPanel />
+      <SilentPaymentsPanel />
 
       <Panel label={t('settings.theme')} collapsible defaultOpen={false}>
         <ThemePicker />

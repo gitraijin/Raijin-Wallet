@@ -62,6 +62,8 @@ export type SendResult = {
   txid?: string;
   /** BIP78: 'used' when the recipient joined, 'fallback' when the plain transaction went out. */
   payjoin?: 'used' | 'fallback';
+  /** After a payjoin: what each side put in and where it went (sats). */
+  payjoinFlow?: { yours: bigint; theirs: bigint; toReceiver: bigint; change: bigint; fee: bigint };
 };
 
 /** A reviewed payment. `confirm()` actually sends it. */

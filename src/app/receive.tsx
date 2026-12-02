@@ -177,7 +177,8 @@ function SilentPaymentReceive() {
     <View style={styles.block}>
       <Mono style={styles.hint}>{t('receive.spHint', { server: server.replace(/^https?:\/\//, '') })}</Mono>
       <Label>{t('receive.spAddress')}</Label>
-      <QrBlock value={address.toUpperCase()} />
+      {/* Upper case in the QR: alphanumeric mode, a smaller code for this long address. */}
+      <QrBlock value={address} uri={address.toUpperCase()} />
       {status ? (
         <Mono style={styles.hint}>
           {status.error

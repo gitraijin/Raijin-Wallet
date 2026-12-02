@@ -17,10 +17,21 @@ const QR_LIGHT = '#FFFFFF';
  * The QR uses dark modules on a light background: inverted codes look more
  * "cyberpunk" but many wallet scanners fail to read them.
  */
+/**
+ * Addresses in groups of four ("bc1q w508 d6qe …"), easier to compare by eye.
+ * Only for address-length strings; invoices and tokens stay as they are.
+ * Copying always gives the plain value.
+ */
+export function groupForReading(value: string): string {
+  return /^[a-z0-9]{14,130}$/i.test(value) ? (value.match(/.{1,4}/g) ?? [value]).join(' ') : value;
+}
+
 export function QrBlock({ value, uri }: { value: string; uri?: string }) {
   const styles = useStyles();
   const t = useT();
   const [copied, setCopied] = useState(false);
+  const shown = groupForReading(value);
+  const grouped = shown !== value;
 
   const copy = async () => {
     await Clipboard.setStringAsync(value);
@@ -39,8 +50,8 @@ export function QrBlock({ value, uri }: { value: string; uri?: string }) {
           quietZone={12}
         />
       </View>
-      <Mono style={styles.raw} selectable>
-        {value}
+      <Mono style={[styles.raw, grouped && styles.grouped]} selectable>
+        {shown}
       </Mono>
       <Button label={copied ? t('common.copied') : t('common.copy')} variant="ghost" onPress={copy} />
     </View>
@@ -57,5 +68,7 @@ const useStyles = makeStyles((colors) =>
       padding: 4,
     },
     raw: { fontSize: 11, color: colors.textDim, lineHeight: 16 },
+    // Grouped addresses: bigger, brighter, centered, like a card number.
+    grouped: { fontSize: 15, lineHeight: 24, color: colors.text, textAlign: 'center', letterSpacing: 0.5 },
   }),
 );

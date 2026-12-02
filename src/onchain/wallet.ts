@@ -59,6 +59,9 @@ export type OnchainTx = {
 
 type StoredState = { used: [number, number] };
 
+/** A finished payjoin: inputs by owner, outputs by owner, fee (sats). */
+export type PayjoinFlow = { yours: number; theirs: number; toReceiver: number; change: number; fee: number };
+
 export class OnchainWallet {
   private account: HDKey;
   private addrs = new Map<string, AddressInfo>(); // scripthash -> info
@@ -530,7 +533,7 @@ export class OnchainWallet {
    * and signs the proposal. Returns the transaction to broadcast; throws when
    * the payjoin is not possible (then broadcast the draft itself).
    */
-  async payjoin(draft: ReturnType<OnchainWallet['build']>, url: string): Promise<{ hex: string; txid: string; fee: number }> {
+  async payjoin(draft: ReturnType<OnchainWallet['build']>, url: string): Promise<{ hex: string; txid: string; fee: number; flow: PayjoinFlow }> {
     const req = {
       original: draft.tx,
       feeOutputIndex: draft.changeIndex,
@@ -545,7 +548,23 @@ export class OnchainWallet {
     for (const i of check.ourInputs) proposal.finalizeIdx(i);
     if (!proposal.isFinal) throw new Error('payjoin: proposal not complete');
     checkSigned(draft.tx, proposal, check, req.minFeeRate);
-    return { hex: proposal.hex, txid: proposal.id, fee: Number(proposal.fee) };
+    // Who put in what and where it went, for the result screen.
+    let yours = 0;
+    let theirs = 0;
+    for (let i = 0; i < proposal.inputsLength; i++) {
+      const v = Number(proposal.getInput(i).witnessUtxo!.amount);
+      if (check.ourInputs.includes(i)) yours += v;
+      else theirs += v;
+    }
+    let change = 0;
+    let toReceiver = 0;
+    for (let i = 0; i < proposal.outputsLength; i++) {
+      const o = proposal.getOutput(i);
+      if (isOwn(o.script!)) change += Number(o.amount);
+      else toReceiver += Number(o.amount);
+    }
+    const fee = Number(proposal.fee);
+    return { hex: proposal.hex, txid: proposal.id, fee, flow: { yours, theirs, toReceiver, change, fee } };
   }
 
   async broadcast(rawHex: string): Promise<string> {

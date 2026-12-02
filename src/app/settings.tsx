@@ -5,6 +5,7 @@ import { Linking, View, StyleSheet } from 'react-native';
 
 import { AppIconPicker } from '@/components/AppIconPicker';
 import { ElectrumPanel } from '@/components/ElectrumPanel';
+import { PicturePanel } from '@/components/PicturePanel';
 import { SilentPaymentsPanel } from '@/components/SilentPaymentsPanel';
 import { ProgressBar } from '@/motion/ProgressBar';
 import { desktop } from '@/lib/desktop';
@@ -64,6 +65,8 @@ export default function Settings() {
   return (
     <Screen scroll>
       <Header title={t('settings.title')} />
+
+      <PicturePanel />
 
       <Panel label={t('settings.display')} collapsible>
         <Label>{t('settings.unit')}</Label>

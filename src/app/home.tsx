@@ -1,17 +1,19 @@
 import { Redirect, router } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, View, StyleSheet } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { PanResponder, Pressable, RefreshControl, ScrollView, View, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AnimatedWordmark, Cursor } from '@/components/brand';
-import { BrandMark } from '@/components/BrandMark';
+import { Avatar } from '@/avatar/Avatar';
+import { useAvatar } from '@/avatar/store';
+import { SideMenu } from '@/components/SideMenu';
 import { PaymentRow } from '@/components/PaymentRow';
 import { Button, Label, Mono, Panel } from '@/components/ui';
 import { formatTimestamp } from '@/lib/format';
 import { usePreferences } from '@/preferences/PreferencesContext';
 import { MASK, useAmount } from '@/preferences/useAmount';
 import { StyleIcon } from '@/components/StyleIcon';
-import { fonts, makeStyles, shape, space, useTheme } from '@/theme';
+import { fonts, isPlain, makeStyles, shape, space, useTheme } from '@/theme';
 import { useTorStatus } from '@/net/tor';
 import { useWallet } from '@/wallet/WalletContext';
 import { useCashu } from '@/cashu/CashuContext';
@@ -19,7 +21,21 @@ import { useCashu } from '@/cashu/CashuContext';
 export default function Home() {
   const styles = useStyles();
   const { colors, uiStyle } = useTheme();
-  const fujin = uiStyle === 'fujin';
+  const fujin = isPlain(uiStyle);
+  const avatar = useAvatar();
+  const [menu, setMenu] = useState(false);
+  // Swipe right anywhere on the home screen opens the menu, swipe left closes it.
+  const swipe = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 18 && Math.abs(g.dy) < 12,
+        onPanResponderRelease: (_, g) => {
+          if (g.dx > 50) setMenu(true);
+          else if (g.dx < -50) setMenu(false);
+        },
+      }),
+    [],
+  );
   const { status, balanceSats, breakdown, payments, lastSyncedAt, refresh, backend, activeNode, nodes } =
     useWallet();
   const { t, unit, hidden, update, torAll } = usePreferences();
@@ -40,36 +56,33 @@ export default function Home() {
   if (status !== 'ready') return <Redirect href="/" />;
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.screen} edges={['top', 'bottom']} {...swipe.panHandlers}>
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
         }>
         <View style={styles.topBar}>
-          <View style={styles.brandRow}>
-            <BrandMark size={28} />
+          <Pressable
+            style={styles.brandRow}
+            onPress={() => setMenu(true)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t('menu.open')}>
+            <Avatar size={avatar ? 34 : 28} />
             <AnimatedWordmark style={styles.brand} />
-          </View>
+          </Pressable>
           <View style={styles.topRight}>
             {/* Only when this connection really uses Tor; Tor itself may still run for an earlier one. */}
             {tor.state === 'on' && (torAll || backend?.info.onion) ? (
               <Mono style={[styles.badge, styles.badgeTor]}>TOR</Mono>
             ) : null}
-            {network ? (
-              <Mono
-                style={[styles.badge, network === 'mainnet' ? styles.badgeMain : styles.badgeTest]}>
-                {network.toUpperCase()}
-              </Mono>
+            {/* Mainnet is the normal case: only test networks get a warning badge. */}
+            {network && network !== 'mainnet' ? (
+              <Mono style={[styles.badge, styles.badgeTest]}>{network.toUpperCase()}</Mono>
             ) : null}
             <Pressable onPress={() => router.push('/scan')} hitSlop={12} accessibilityLabel={t('scan.title')}>
               {fujin ? <StyleIcon name="scan" color={colors.text} size={26} /> : <Mono style={styles.settings}>[⌗]</Mono>}
-            </Pressable>
-            <Pressable
-              onPress={() => router.push('/settings')}
-              hitSlop={12}
-              accessibilityLabel={t('home.settings')}>
-              {fujin ? <StyleIcon name="settings" color={colors.text} size={26} /> : <Mono style={styles.settings}>[≡]</Mono>}
             </Pressable>
           </View>
         </View>
@@ -187,6 +200,7 @@ export default function Home() {
           payments.slice(0, 20).map((payment) => <PaymentRow key={payment.id} payment={payment} />)
         )}
       </ScrollView>
+      <SideMenu open={menu} onClose={() => setMenu(false)} />
     </SafeAreaView>
   );
 }
@@ -217,7 +231,6 @@ const useStyles = makeStyles((colors) =>
       paddingVertical: 2,
       borderWidth: 1,
     },
-    badgeMain: { color: colors.primary, borderColor: colors.primary },
     badgeTest: { color: colors.accent, borderColor: colors.accent },
     badgeTor: { color: colors.textDim, borderColor: colors.borderStrong },
     settings: { fontFamily: fonts.bold, fontSize: 16, color: colors.text },

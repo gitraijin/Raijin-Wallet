@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, View, StyleSheet } from 'react-native';
+import { ActivityIndicator, Pressable, View, StyleSheet } from 'react-native';
 
 import { InvoiceStatus } from '@/components/InvoiceStatus';
 import { QrBlock } from '@/components/QrBlock';
-import { Button, ErrorText, Header, Input, Label, Mono, Screen, Segmented } from '@/components/ui';
+import { Button, ErrorText, Header, Input, Label, Mono, Panel, Screen, Segmented } from '@/components/ui';
+import { ProgressBar } from '@/motion/ProgressBar';
 import type { SilentPaymentsStatus } from '@/lightning/types';
 import { errorMessage } from '@/lib/format';
 import { DEFAULT_SP_SERVER, getSpServer, spScanEstimate } from '@/onchain/spscan';
@@ -150,7 +151,7 @@ function formatMinutes(m: number): string {
 
 function SilentPaymentReceive() {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, uiStyle } = useTheme();
   const { backend } = useWallet();
   const t = useT();
   const sp = backend!.silentPayments!;
@@ -202,57 +203,82 @@ function SilentPaymentReceive() {
     });
   };
 
+  const scanning = !!status && !status.paused && !status.waitingForWifi && !status.error && status.scanning && status.scanned < status.tip;
+  const progress = status && status.tip > status.birthday ? ((status.scanned - status.birthday + 1) / (status.tip - status.birthday + 1)) * 100 : 100;
+  const statusText = !status
+    ? null
+    : status.paused
+      ? t('receive.spPaused', { scanned: status.scanned })
+      : status.waitingForWifi
+        ? t('receive.spWaitingWifi', { scanned: status.scanned })
+        : status.error
+          ? t('receive.spError', { error: status.error })
+          : scanning
+            ? t('receive.spScanning', { scanned: status.scanned, tip: status.tip })
+            : t('receive.spUpToDate', { scanned: status.scanned });
+
   return (
     <View style={styles.block}>
-      <Mono style={styles.hint}>{t('receive.spHint', { server: server.replace(/^https?:\/\//, '') })}</Mono>
-      <Label>{t('receive.spAddress')}</Label>
       {/* Upper case in the QR: alphanumeric mode, a smaller code for this long address. */}
       <QrBlock value={address} uri={address.toUpperCase()} />
-      {status ? (
-        <Mono style={styles.hint}>
-          {status.paused
-            ? t('receive.spPaused', { scanned: status.scanned })
-            : status.waitingForWifi
-              ? t('receive.spWaitingWifi', { scanned: status.scanned })
-            : status.error
-              ? t('receive.spError', { error: status.error })
-              : status.scanning && status.scanned < status.tip
-                ? t('receive.spScanning', { scanned: status.scanned, tip: status.tip })
-                : t('receive.spStatus', { scanned: status.scanned, birthday: status.birthday })}
-        </Mono>
+      <Mono style={styles.spLine}>{t('receive.spShort')}</Mono>
+
+      {statusText ? (
+        <View style={styles.statusBox}>
+          {scanning ? (
+            uiStyle === 'terminal' ? (
+              <ProgressBar progress={progress} />
+            ) : (
+              <View style={[styles.track, { backgroundColor: colors.border }]}>
+                <View style={[styles.fill, { width: `${Math.max(3, Math.min(100, progress))}%`, backgroundColor: colors.accent }]} />
+              </View>
+            )
+          ) : null}
+          <View style={styles.statusRow}>
+            <Mono style={[styles.statusText, status?.error ? { color: colors.danger } : null]}>{statusText}</Mono>
+            {status?.paused ? (
+              <Pressable onPress={() => act(() => sp.resume())} hitSlop={10} disabled={busy}>
+                <Mono style={[styles.link, { color: colors.accent }]}>{t('receive.spResume')}</Mono>
+              </Pressable>
+            ) : scanning ? (
+              <Pressable onPress={() => act(() => sp.pause())} hitSlop={10} disabled={busy}>
+                <Mono style={[styles.link, { color: colors.accent }]}>{t('receive.spStop')}</Mono>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
       ) : null}
-      {status?.paused ? (
-        <Button label={t('receive.spResume')} variant="secondary" loading={busy} onPress={() => act(() => sp.resume())} />
-      ) : status?.scanning && status.scanned < status.tip ? (
-        <Button label={t('receive.spStop')} variant="ghost" loading={busy} onPress={() => act(() => sp.pause())} />
-      ) : null}
-      <View style={styles.field}>
-        <Label>{t('receive.spRescan')}</Label>
-        <Input
-          value={from}
-          onChangeText={(v) => {
-            setFrom(v);
-            setConfirmed(false);
-          }}
-          keyboardType="number-pad"
-          placeholder={status ? String(status.tip) : ''}
-        />
-        <Mono style={styles.hint}>{t('receive.spRescanHint')}</Mono>
-        {estimate ? (
-          <Mono style={[styles.hint, big && { color: colors.danger }]}>
-            {t('receive.spEstimate', { size: formatBytes(estimate.bytes), time: formatMinutes(estimate.minutes) })}
-          </Mono>
+
+      <Panel label={t('receive.spAdvanced')} collapsible defaultOpen={false}>
+        <Mono style={styles.hint}>{t('receive.spHint', { server: server.replace(/^https?:\/\//, '') })}</Mono>
+        <View style={styles.field}>
+          <Label>{t('receive.spRescan')}</Label>
+          <Input
+            value={from}
+            onChangeText={(v) => {
+              setFrom(v);
+              setConfirmed(false);
+            }}
+            keyboardType="number-pad"
+            placeholder={status ? String(status.tip) : ''}
+          />
+          <Mono style={styles.hint}>{t('receive.spRescanHint')}</Mono>
+          {estimate ? (
+            <Mono style={[styles.hint, big && { color: colors.danger }]}>
+              {t('receive.spEstimate', { size: formatBytes(estimate.bytes), time: formatMinutes(estimate.minutes) })}
+            </Mono>
+          ) : null}
+        </View>
+        <ErrorText>{error}</ErrorText>
+        {from.trim() ? (
+          <Button
+            label={big && confirmed ? t('receive.spRescanConfirm') : t('receive.spRescanStart')}
+            variant={big && confirmed ? 'primary' : 'secondary'}
+            loading={busy}
+            onPress={rescan}
+          />
         ) : null}
-      </View>
-      <ErrorText>{error}</ErrorText>
-      {from.trim() ? (
-        <Button
-          label={big && confirmed ? t('receive.spRescanConfirm') : t('receive.spRescanStart')}
-          variant={big && confirmed ? 'primary' : 'secondary'}
-          loading={busy}
-          onPress={rescan}
-        />
-      ) : null}
+      </Panel>
     </View>
   );
 }
@@ -317,5 +343,12 @@ const useStyles = makeStyles((colors) =>
     block: { gap: space.md },
     field: { gap: space.xs },
     hint: { color: colors.textDim, fontSize: 12, lineHeight: 18 },
+    spLine: { color: colors.textDim, fontSize: 13, lineHeight: 19, textAlign: 'center', paddingHorizontal: space.md },
+    statusBox: { gap: space.sm },
+    statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+    statusText: { flex: 1, color: colors.textDim, fontSize: 12, lineHeight: 18 },
+    link: { fontSize: 13 },
+    track: { height: 6, borderRadius: 3, overflow: 'hidden' },
+    fill: { height: 6, borderRadius: 3 },
   }),
 );

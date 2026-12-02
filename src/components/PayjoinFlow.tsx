@@ -1,6 +1,8 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+
+import { useMotion } from '@/motion';
 
 import { Mono } from '@/components/ui';
 import { useT } from '@/preferences/PreferencesContext';
@@ -10,6 +12,10 @@ import { makeStyles, space, useTheme } from '@/theme';
 export type Flow = { yours: bigint; theirs: bigint; toReceiver: bigint; change: bigint; fee: bigint };
 
 const H = 150;
+/** Longer than any of the curves: dash length for the draw-in effect. */
+const DASH = 260;
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /**
  * How a payjoin moved the money: your coins and the receiver's coin go into
@@ -23,6 +29,18 @@ export function PayjoinFlow({ flow }: { flow: Flow }) {
   const t = useT();
   const btc = useAmount();
   const [w, setW] = useState(0);
+  const motion = useMotion();
+  // 0 → 1: inputs flow in, 1 → 2: the transaction closes, 2 → 3: outputs flow out.
+  const [t3] = useState(() => new Animated.Value(motion ? 0 : 3));
+  useEffect(() => {
+    if (!motion || w === 0) return;
+    t3.setValue(0);
+    Animated.timing(t3, { toValue: 3, duration: 1500, easing: Easing.inOut(Easing.quad), useNativeDriver: false }).start();
+  }, [motion, w, t3]);
+  const inOffset = t3.interpolate({ inputRange: [0, 1], outputRange: [DASH, 0], extrapolate: 'clamp' });
+  const outOffset = t3.interpolate({ inputRange: [2, 3], outputRange: [DASH, 0], extrapolate: 'clamp' });
+  const nodeOpacity = t3.interpolate({ inputRange: [0.8, 1.6], outputRange: [0, 1], extrapolate: 'clamp' });
+  const dash = { strokeDasharray: [DASH, DASH] };
 
   // Line ends: inputs at the top corners, outputs at the bottom corners.
   const x1 = w * 0.22;
@@ -50,13 +68,14 @@ export function PayjoinFlow({ flow }: { flow: Flow }) {
         {w > 0 ? (
           <Svg width={w} height={H}>
             {/* in: you (left) and receiver (right) into the transaction */}
-            <Path d={curve(x1, 0, cx - r * 0.7, cy - r * 0.7)} stroke={you} strokeWidth={3} fill="none" strokeLinecap="round" />
-            <Path d={curve(x2, 0, cx + r * 0.7, cy - r * 0.7)} stroke={them} strokeWidth={3} fill="none" strokeLinecap="round" />
+            <AnimatedPath d={curve(x1, 0, cx - r * 0.7, cy - r * 0.7)} stroke={you} strokeWidth={3} fill="none" strokeLinecap="round" {...dash} strokeDashoffset={inOffset} />
+            <AnimatedPath d={curve(x2, 0, cx + r * 0.7, cy - r * 0.7)} stroke={them} strokeWidth={3} fill="none" strokeLinecap="round" {...dash} strokeDashoffset={inOffset} />
             {/* out: payment (left, receiver's color) and your change (right): the lines cross */}
-            <Path d={curve(cx - r * 0.7, cy + r * 0.7, x1, H)} stroke={them} strokeWidth={3} fill="none" strokeLinecap="round" />
-            <Path d={curve(cx + r * 0.7, cy + r * 0.7, x2, H)} stroke={you} strokeWidth={3} fill="none" strokeLinecap="round" />
-            <Circle cx={cx} cy={cy} r={r} fill={colors.surface} stroke={colors.success} strokeWidth={2} />
-            <Path
+            <AnimatedPath d={curve(cx - r * 0.7, cy + r * 0.7, x1, H)} stroke={them} strokeWidth={3} fill="none" strokeLinecap="round" {...dash} strokeDashoffset={outOffset} />
+            <AnimatedPath d={curve(cx + r * 0.7, cy + r * 0.7, x2, H)} stroke={you} strokeWidth={3} fill="none" strokeLinecap="round" {...dash} strokeDashoffset={outOffset} />
+            <AnimatedCircle cx={cx} cy={cy} r={r} fill={colors.surface} stroke={colors.success} strokeWidth={2} opacity={nodeOpacity} />
+            <AnimatedPath
+              opacity={nodeOpacity}
               d={`M ${cx - 7} ${cy} L ${cx - 2} ${cy + 5} L ${cx + 8} ${cy - 6}`}
               stroke={colors.success}
               strokeWidth={3}

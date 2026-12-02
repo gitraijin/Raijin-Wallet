@@ -11,12 +11,12 @@ export function Cursor({ color }: { color?: string }) {
   const { colors, uiStyle } = useTheme();
   const [visible, setVisible] = useState(true);
   useEffect(() => {
-    if (uiStyle === 'fujin') return;
+    if (uiStyle !== 'terminal') return;
     const id = setInterval(() => setVisible((v) => !v), 530);
     return () => clearInterval(id);
   }, [uiStyle]);
   // A terminal detail: the Fujin style has no cursor.
-  if (uiStyle === 'fujin') return null;
+  if (uiStyle !== 'terminal') return null;
   return <Mono style={{ color: color ?? colors.primary, opacity: visible ? 1 : 0 }}>_</Mono>;
 }
 

@@ -32,7 +32,7 @@ export type ThemeSettings = {
   accent: string | null;
   darkFrom: number;
   darkUntil: number;
-  /** Raijin's terminal look or Fujin's rounded look. */
+  /** Raijin's terminal look, Fujin's rounded look or the soft Kumo look. */
   uiStyle: UiStyle;
 };
 
@@ -83,7 +83,7 @@ function sanitize(raw: unknown): ThemeSettings {
     accent: typeof v.accent === 'string' && /^#[0-9a-f]{6}$/i.test(v.accent) ? v.accent : null,
     darkFrom: isHour(v.darkFrom) ? v.darkFrom : DEFAULT_SETTINGS.darkFrom,
     darkUntil: isHour(v.darkUntil) ? v.darkUntil : DEFAULT_SETTINGS.darkUntil,
-    uiStyle: v.uiStyle === 'terminal' || v.uiStyle === 'fujin' ? v.uiStyle : DEFAULT_SETTINGS.uiStyle,
+    uiStyle: v.uiStyle === 'terminal' || v.uiStyle === 'fujin' || v.uiStyle === 'kumo' ? v.uiStyle : DEFAULT_SETTINGS.uiStyle,
   };
 }
 

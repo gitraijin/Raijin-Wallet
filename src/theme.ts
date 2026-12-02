@@ -261,17 +261,29 @@ export const brand = {
 /**
  * UI style: 'terminal' is Raijin's own look (JetBrains Mono, square,
  * [ BRACKETS ], "> " texts); 'fujin' is the look of Fujin, the RaijinHub Nostr
- * app (Manrope, rounded, plain sentences). Colors come from the theme either way.
+ * app (Manrope, rounded, plain sentences); 'kumo' (雲, the clouds Raijin lives
+ * in) is soft: no outlines, filled cards and pills, Space Grotesk.
+ * Colors come from the theme either way.
  */
-export type UiStyle = 'terminal' | 'fujin';
+export type UiStyle = 'terminal' | 'fujin' | 'kumo';
+
+export const UI_STYLES: UiStyle[] = ['terminal', 'fujin', 'kumo'];
+
+/** Plain sentences and normal case (every style but the terminal). */
+export function isPlain(style: UiStyle): boolean {
+  return style !== 'terminal';
+}
 
 const STYLE_FONTS: Record<UiStyle, { regular: string; medium: string; bold: string }> = {
   terminal: { regular: 'JetBrainsMono_400Regular', medium: 'JetBrainsMono_500Medium', bold: 'JetBrainsMono_700Bold' },
   fujin: { regular: 'Manrope_400Regular', medium: 'Manrope_600SemiBold', bold: 'Manrope_700Bold' },
+  kumo: { regular: 'SpaceGrotesk_400Regular', medium: 'SpaceGrotesk_500Medium', bold: 'SpaceGrotesk_700Bold' },
 };
-const STYLE_SHAPE: Record<UiStyle, { radius: number; pill: number }> = {
-  terminal: { radius: 0, pill: 0 },
-  fujin: { radius: 14, pill: 999 },
+/** `soft`: filled surfaces instead of outlines (Kumo). */
+const STYLE_SHAPE: Record<UiStyle, { radius: number; pill: number; soft: boolean }> = {
+  terminal: { radius: 0, pill: 0, soft: false },
+  fujin: { radius: 14, pill: 999, soft: false },
+  kumo: { radius: 24, pill: 999, soft: true },
 };
 
 /**

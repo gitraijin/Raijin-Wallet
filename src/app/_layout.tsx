@@ -11,6 +11,8 @@ import {
 } from '@expo-google-fonts/jetbrains-mono';
 // Manrope for the optional Fujin style (Settings → theme → style).
 import { Manrope_400Regular, Manrope_600SemiBold, Manrope_700Bold } from '@expo-google-fonts/manrope';
+// Space Grotesk for the Kumo style.
+import { SpaceGrotesk_400Regular, SpaceGrotesk_500Medium, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -59,6 +61,9 @@ function App() {
     Manrope_400Regular,
     Manrope_600SemiBold,
     Manrope_700Bold,
+    SpaceGrotesk_400Regular,
+    SpaceGrotesk_500Medium,
+    SpaceGrotesk_700Bold,
   });
 
   // Wait for security so the lock overlay is up before any wallet content renders.

@@ -23,6 +23,19 @@ const ICONS = {
       <Circle cx="12" cy="12" r="3" stroke={c} />
     </>
   ),
+  copy: (c: string) => (
+    <>
+      <Path d="M9 9 H19 V20 H9 Z" stroke={c} />
+      <Path d="M5 15.5 V4.5 H15" stroke={c} />
+    </>
+  ),
+  share: (c: string) => (
+    <>
+      <Path d="M12 15 V3.5 M7.5 8 L12 3.5 L16.5 8" stroke={c} />
+      <Path d="M5 12 V20 H19 V12" stroke={c} />
+    </>
+  ),
+  check: (c: string) => <Path d="M5 12.5 L10 17.5 L19.5 7" stroke={c} />,
   eyeOff: (c: string) => (
     <>
       <Path d="M2.5 12 C5 7.5 8.3 5.5 12 5.5 C15.7 5.5 19 7.5 21.5 12 C19 16.5 15.7 18.5 12 18.5 C8.3 18.5 5 16.5 2.5 12 Z" stroke={c} />

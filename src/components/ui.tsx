@@ -16,7 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useT } from '@/preferences/PreferencesContext';
-import { fonts, makeStyles, shape, space, type ThemeColors, useTheme } from '@/theme';
+import { fonts, isPlain, makeStyles, shape, space, type ThemeColors, useTheme } from '@/theme';
 
 import { BrandMark } from './BrandMark';
 
@@ -48,7 +48,7 @@ export function Header({ title, back = true }: { title: string; back?: boolean }
   const styles = useStyles();
   const { colors, uiStyle } = useTheme();
   const t = useT();
-  const fujin = uiStyle === 'fujin';
+  const fujin = isPlain(uiStyle);
   return (
     <View style={styles.header}>
       {back ? (
@@ -89,22 +89,25 @@ export function Panel({
   style?: ViewStyle;
   /** Shown at the end of the label row, e.g. a small toggle. */
   right?: ReactNode;
-  /** Fujin style only: the caption opens and closes the panel. */
+  /** The caption opens and closes the panel (every style). */
   collapsible?: boolean;
   defaultOpen?: boolean;
 }) {
   const styles = useStyles();
   const { colors, uiStyle } = useTheme();
-  // Opened in terminal style (all open) and switched to Fujin: stay open, do not snap shut.
-  const [open, setOpen] = useState(defaultOpen || uiStyle !== 'fujin');
-  const fujin = uiStyle === 'fujin';
-  const folds = collapsible && fujin;
+  const [open, setOpen] = useState(defaultOpen);
+  const fujin = isPlain(uiStyle);
+  const folds = collapsible;
   const head =
     label || right ? (
       <View style={styles.panelHead}>
         <Label style={styles.panelLabel}>{label ? (fujin ? label : `// ${label}`) : ''}</Label>
         {right}
-        {folds ? <Mono style={styles.chevron}>{open ? '⌄' : '›'}</Mono> : null}
+        {folds ? (
+          <Mono style={fujin ? styles.chevron : styles.chevronTerminal}>
+            {fujin ? (open ? '⌄' : '›') : open ? '[-]' : '[+]'}
+          </Mono>
+        ) : null}
       </View>
     ) : null;
   return (
@@ -230,7 +233,7 @@ export function Button({
           style={[styles.buttonLabel, { color: palette.fg }]}
           numberOfLines={1}
           adjustsFontSizeToFit
-          minimumFontScale={0.7}>{uiStyle === 'fujin' ? label : `[ ${label.toUpperCase()} ]`}</Mono>
+          minimumFontScale={0.7}>{isPlain(uiStyle) ? label : `[ ${label.toUpperCase()} ]`}</Mono>
       )}
     </Pressable>
   );
@@ -239,6 +242,15 @@ export function Button({
 function buttonPalette(
   colors: ThemeColors,
 ): Record<ButtonVariant, { bg: string; fg: string; border: string }> {
+  // Kumo: filled pills, no outlines.
+  if (shape.soft) {
+    return {
+      primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
+      secondary: { bg: colors.surface, fg: colors.accent, border: colors.surface },
+      ghost: { bg: colors.surface, fg: colors.text, border: colors.surface },
+      danger: { bg: colors.surface, fg: colors.danger, border: colors.surface },
+    };
+  }
   return {
     primary: {
       bg: colors.primary,
@@ -289,8 +301,8 @@ export function Segmented<T extends string>({
             style={[styles.segment, active && styles.segmentActive]}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}>
-            <Mono style={[styles.segmentLabel, active && { color: uiStyle === 'fujin' ? colors.onPrimary : colors.accent }]}>
-              {uiStyle === 'fujin' ? option.label : option.label.toUpperCase()}
+            <Mono style={[styles.segmentLabel, active && { color: isPlain(uiStyle) ? colors.onPrimary : colors.accent }]}>
+              {isPlain(uiStyle) ? option.label : option.label.toUpperCase()}
             </Mono>
           </Pressable>
         );
@@ -336,6 +348,7 @@ export function Chips<T extends string>({
 const useStyles = makeStyles((colors) => {
   // Re-run per UI style: `fonts` and `shape` hold the values of the active one.
   const fujin = shape.radius > 0;
+  const soft = shape.soft;
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.bg },
     content: { padding: space.md, gap: space.md },
@@ -352,10 +365,10 @@ const useStyles = makeStyles((colors) => {
     headerTitleFujin: { flex: 1, fontSize: 22, fontFamily: fonts.bold, color: colors.text },
 
     panel: {
-      borderWidth: 1,
+      borderWidth: soft ? 0 : 1,
       borderRadius: shape.radius,
       backgroundColor: colors.surface,
-      padding: space.md,
+      padding: soft ? space.md + 4 : space.md,
       gap: space.sm,
     },
     panelHead: {
@@ -366,6 +379,7 @@ const useStyles = makeStyles((colors) => {
     },
     panelLabel: { flexShrink: 1 },
     chevron: { fontSize: 22, lineHeight: 24, color: colors.textDim, marginLeft: 'auto', paddingLeft: space.sm },
+    chevronTerminal: { fontFamily: fonts.bold, fontSize: 12, color: colors.textDim, marginLeft: 'auto', paddingLeft: space.sm },
     infoRow: {
       flexDirection: 'row',
       flexWrap: fujin ? 'wrap' : 'nowrap',
@@ -378,15 +392,16 @@ const useStyles = makeStyles((colors) => {
     infoStrong: { fontFamily: fonts.bold, color: colors.primary, fontSize: fujin ? 16 : 15 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
     chip: {
-      borderWidth: 1,
+      borderWidth: soft ? 0 : 1,
+      backgroundColor: soft ? colors.surface : 'transparent',
       borderColor: colors.border,
       borderRadius: shape.pill,
       paddingVertical: 8,
       paddingHorizontal: fujin ? 14 : 12,
     },
-    chipActive: { borderColor: colors.accent },
+    chipActive: soft ? { backgroundColor: colors.accent } : { borderColor: colors.accent },
     chipLabel: { fontFamily: fonts.medium, fontSize: fujin ? 14 : 12, color: colors.textDim },
-    chipLabelActive: { color: colors.accent },
+    chipLabelActive: { color: soft ? colors.bg : colors.accent },
 
     mono: { fontFamily: fonts.regular, color: colors.text, fontSize: fujin ? 15 : 14, lineHeight: fujin ? 21 : undefined },
     label: {
@@ -399,8 +414,8 @@ const useStyles = makeStyles((colors) => {
     error: { color: colors.danger, fontSize: fujin ? 14 : 13 },
 
     button: {
-      borderWidth: fujin ? 1.5 : 1,
-      borderRadius: shape.radius,
+      borderWidth: soft ? 0 : fujin ? 1.5 : 1,
+      borderRadius: soft ? shape.pill : shape.radius,
       paddingVertical: fujin ? 12 : 14,
       paddingHorizontal: space.md,
       alignItems: 'center',
@@ -417,9 +432,9 @@ const useStyles = makeStyles((colors) => {
       fontSize: fujin ? 16 : 14,
       color: colors.text,
       backgroundColor: colors.surface,
-      borderWidth: 1,
+      borderWidth: soft ? 0 : 1,
       borderColor: colors.borderStrong,
-      borderRadius: fujin ? 12 : 0,
+      borderRadius: soft ? 16 : fujin ? 12 : 0,
       paddingHorizontal: space.md,
       paddingVertical: 12,
     },
@@ -427,12 +442,14 @@ const useStyles = makeStyles((colors) => {
 
     segmented: {
       flexDirection: 'row',
-      borderWidth: 1,
+      borderWidth: soft ? 0 : 1,
       borderColor: colors.borderStrong,
-      borderRadius: shape.radius,
+      borderRadius: soft ? shape.pill : shape.radius,
+      backgroundColor: soft ? colors.surface : 'transparent',
+      padding: soft ? 4 : 0,
       overflow: 'hidden',
     },
-    segment: { flex: 1, paddingVertical: 10, alignItems: 'center' },
+    segment: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: soft ? shape.pill : 0 },
     segmentActive: fujin
       ? { backgroundColor: colors.primary }
       : { backgroundColor: colors.surface, borderBottomWidth: 2, borderBottomColor: colors.accent },

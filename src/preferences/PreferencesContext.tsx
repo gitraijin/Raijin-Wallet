@@ -11,7 +11,7 @@ import {
 } from 'react';
 
 import { isLang, type Lang, resolveLang, type Translate, translator } from '@/i18n';
-import { useTheme } from '@/theme';
+import { isPlain, useTheme } from '@/theme';
 import { BITCOIN_UNITS, type BitcoinUnit } from '@/lib/format';
 import { setTorForAll } from '@/lightning/http';
 
@@ -142,7 +142,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     };
     const lang = resolveLang(current.language, deviceLanguage);
     // Fujin style: plain sentences instead of the terminal "> " texts.
-    return { ...current, loaded: prefs !== null, lang, t: translator(lang, uiStyle === 'fujin'), update };
+    return { ...current, loaded: prefs !== null, lang, t: translator(lang, isPlain(uiStyle)), update };
   }, [prefs, deviceLanguage, update, uiStyle]);
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;

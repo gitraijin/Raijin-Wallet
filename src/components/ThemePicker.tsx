@@ -36,6 +36,7 @@ export function ThemePicker() {
         options={[
           { value: 'terminal', label: t('theme.style.terminal') },
           { value: 'fujin', label: t('theme.style.fujin') },
+          { value: 'kumo', label: t('theme.style.kumo') },
         ]}
         value={settings.uiStyle}
         onChange={(uiStyle) => updateSettings({ uiStyle })}

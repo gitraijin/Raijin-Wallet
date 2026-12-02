@@ -1,39 +1,42 @@
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
-import { Button, Mono } from '@/components/ui';
+import { BrandMark } from '@/components/BrandMark';
+import { StyleIcon } from '@/components/StyleIcon';
+import { Mono } from '@/components/ui';
 import { useT } from '@/preferences/PreferencesContext';
-import { makeStyles, space } from '@/theme';
+import { fonts, makeStyles, space, useTheme } from '@/theme';
 
 // Fixed, theme-independent colors: scanners need dark modules on a light background.
 const QR_DARK = '#07080B';
 const QR_LIGHT = '#FFFFFF';
+const SIZE = 240;
+const LOGO = 46;
 
 /**
- * QR code plus the raw string and a copy button.
- *
- * The QR uses dark modules on a light background: inverted codes look more
- * "cyberpunk" but many wallet scanners fail to read them.
- */
-/**
- * Addresses in groups of four ("bc1q w508 d6qe …"), easier to compare by eye.
+ * Addresses in groups of four ("bc1q w508 d6qe …"), six groups per line:
+ * a bc1q address takes 2 lines, a silent payment address 5, on every screen.
  * Only for address-length strings; invoices and tokens stay as they are.
  * Copying always gives the plain value.
  */
 export function groupForReading(value: string): string {
   if (!/^[a-z0-9]{14,130}$/i.test(value)) return value;
-  // Six groups per line: a bc1q address takes 2 lines, a silent payment
-  // address 5, the same on every screen width.
   const groups = value.match(/.{1,4}/g) ?? [value];
   const lines: string[] = [];
   for (let i = 0; i < groups.length; i += 6) lines.push(groups.slice(i, i + 6).join(' '));
   return lines.join('\n');
 }
 
+/**
+ * QR code on a rounded white card with the Raijin mark in the middle (error
+ * correction H keeps it readable), the value below, and round copy/share
+ * buttons. Dark modules on light: many wallet scanners fail on inverted codes.
+ */
 export function QrBlock({ value, uri }: { value: string; uri?: string }) {
   const styles = useStyles();
+  const { colors } = useTheme();
   const t = useT();
   const [copied, setCopied] = useState(false);
   const shown = groupForReading(value);
@@ -44,38 +47,67 @@ export function QrBlock({ value, uri }: { value: string; uri?: string }) {
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
+  // The plain address/invoice: what other apps expect when pasting.
+  const share = () => void Share.share({ message: value }).catch(() => {});
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.qr}>
-        <QRCode
-          value={uri ?? value}
-          size={240}
-          color={QR_DARK}
-          backgroundColor={QR_LIGHT}
-          quietZone={12}
-        />
+      <View style={[styles.frame, { borderColor: colors.primary }]}>
+        <View style={styles.card}>
+          <QRCode value={uri ?? value} size={SIZE} color={QR_DARK} backgroundColor={QR_LIGHT} quietZone={10} ecl="H" />
+          <View style={styles.logo} pointerEvents="none">
+            <BrandMark size={LOGO - 10} />
+          </View>
+        </View>
       </View>
       <Mono style={[styles.raw, grouped && styles.grouped]} selectable>
         {shown}
       </Mono>
-      <Button label={copied ? t('common.copied') : t('common.copy')} variant="ghost" onPress={copy} />
+      <View style={styles.actions}>
+        <RoundButton icon={copied ? 'check' : 'copy'} label={copied ? t('common.copied') : t('common.copy')} onPress={copy} />
+        {/* Desktop: no system share sheet. */}
+        {Platform.OS !== 'web' ? <RoundButton icon="share" label={t('qr.share')} onPress={share} /> : null}
+      </View>
     </View>
+  );
+}
+
+function RoundButton({ icon, label, onPress }: { icon: 'copy' | 'share' | 'check'; label: string; onPress: () => void }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={styles.action} hitSlop={6}>
+      {({ pressed }) => (
+        <>
+          <View style={[styles.circle, { borderColor: colors.borderStrong, backgroundColor: colors.surface }, pressed && { opacity: 0.6 }]}>
+            <StyleIcon name={icon} color={colors.primary} size={22} />
+          </View>
+          <Mono style={styles.actionLabel}>{label}</Mono>
+        </>
+      )}
+    </Pressable>
   );
 }
 
 const useStyles = makeStyles((colors) =>
   StyleSheet.create({
-    wrap: { gap: space.md },
-    qr: {
-      alignSelf: 'center',
-      borderWidth: 1,
-      borderColor: colors.accent,
-      padding: 4,
+    wrap: { gap: space.md, alignItems: 'stretch' },
+    frame: { alignSelf: 'center', borderWidth: 2, borderRadius: 28, padding: 6 },
+    card: { borderRadius: 22, overflow: 'hidden', backgroundColor: QR_LIGHT, padding: 8 },
+    logo: {
+      position: 'absolute',
+      left: 8 + SIZE / 2 - LOGO / 2,
+      top: 8 + SIZE / 2 - LOGO / 2,
+      width: LOGO,
+      height: LOGO,
+      borderRadius: LOGO / 2,
+      backgroundColor: QR_LIGHT,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     raw: { fontSize: 11, color: colors.textDim, lineHeight: 16 },
-    // Grouped addresses: bigger, brighter, centered, like a card number.
     grouped: {
+      fontFamily: fonts.medium,
       fontSize: 15,
       lineHeight: 24,
       color: colors.text,
@@ -83,5 +115,9 @@ const useStyles = makeStyles((colors) =>
       letterSpacing: 0.5,
       paddingHorizontal: space.lg,
     },
+    actions: { flexDirection: 'row', justifyContent: 'center', gap: space.xl },
+    action: { alignItems: 'center', gap: 6 },
+    circle: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+    actionLabel: { fontSize: 12, color: colors.textDim },
   }),
 );

@@ -9,7 +9,7 @@ import { loadNodeUri } from '@/lib/nodes';
 import type { ConnectionKind } from '@/lightning/connection';
 import { useT } from '@/preferences/PreferencesContext';
 import { useSecurity } from '@/security/SecurityContext';
-import { fonts, makeStyles, space, useTheme } from '@/theme';
+import { fonts, isPlain, makeStyles, shape, space, useTheme } from '@/theme';
 import { type NodeEntry, useWallet } from '@/wallet/WalletContext';
 import { confirmAction } from '@/lib/confirm';
 
@@ -31,9 +31,32 @@ export default function Nodes() {
       {nodes.map((node) => (
         <NodeCard key={node.id} node={node} active={node.id === activeNodeId} />
       ))}
-      <Button label={t('nodes.add')} onPress={() => router.push('/connect')} />
-      <Button label={t('onboarding.createOnchain')} variant="secondary" onPress={() => router.push('/onchain-create')} />
+      <AddCard glyph="+" title={t('nodes.add')} sub={t('nodes.addHint')} onPress={() => router.push('/connect')} />
+      <AddCard glyph="₿" title={t('onboarding.createOnchain')} sub={t('nodes.createHint')} onPress={() => router.push('/onchain-create')} />
     </Screen>
+  );
+}
+
+/** "Add" card: round symbol, title, one line of explanation, chevron. */
+function AddCard({ glyph, title, sub, onPress }: { glyph: string; title: string; sub: string; onPress: () => void }) {
+  const styles = useStyles();
+  const { colors, uiStyle } = useTheme();
+  const plain = isPlain(uiStyle);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      style={({ pressed }) => [styles.addCard, pressed && { opacity: 0.7 }]}>
+      <View style={[styles.addIcon, { borderColor: colors.primary }]}>
+        <Mono style={[styles.addGlyph, { color: colors.primary }]}>{glyph}</Mono>
+      </View>
+      <View style={styles.addText}>
+        <Mono style={styles.addTitle}>{plain ? title : `[ ${title.toUpperCase()} ]`}</Mono>
+        <Mono style={styles.addSub}>{sub}</Mono>
+      </View>
+      <Mono style={[styles.addChevron, { color: colors.textDim }]}>›</Mono>
+    </Pressable>
   );
 }
 
@@ -154,6 +177,23 @@ function NodeCard({ node, active }: { node: NodeEntry; active: boolean }) {
 
 const useStyles = makeStyles((colors) =>
   StyleSheet.create({
+    addCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      padding: space.md,
+      borderRadius: shape.radius,
+      borderWidth: shape.soft ? 0 : 1,
+      borderStyle: shape.soft ? 'solid' : 'dashed',
+      borderColor: colors.borderStrong,
+      backgroundColor: colors.surface,
+    },
+    addIcon: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+    addGlyph: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 26 },
+    addText: { flex: 1, gap: 2 },
+    addTitle: { fontFamily: fonts.bold, fontSize: 15, color: colors.text },
+    addSub: { fontSize: 12, lineHeight: 17, color: colors.textDim },
+    addChevron: { fontSize: 26 },
     name: { fontFamily: fonts.bold, fontSize: 16, color: colors.text },
     hint: { color: colors.textDim, fontSize: 11, marginTop: 2 },
     active: { fontFamily: fonts.medium, fontSize: 10, letterSpacing: 1.5, color: colors.primary },

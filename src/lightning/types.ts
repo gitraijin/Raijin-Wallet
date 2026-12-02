@@ -105,6 +105,8 @@ export type SilentPaymentsStatus = {
   /** Silent payment outputs found (spent or not). */
   coins: number;
   scanning: boolean;
+  /** Stopped by the user; nothing is scanned until resumed. */
+  paused: boolean;
   error: string | null;
 };
 
@@ -114,6 +116,9 @@ export type SilentPaymentsReceive = {
   status(): SilentPaymentsStatus | null;
   /** Scan again from a block (words that received silent payments elsewhere). */
   rescanFrom(height: number): Promise<void>;
+  /** Stop scanning (keeps the position) and continue later. */
+  pause(): Promise<void>;
+  resume(): Promise<void>;
 };
 
 export type BackendInfo = {

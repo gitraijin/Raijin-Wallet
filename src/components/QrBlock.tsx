@@ -23,7 +23,13 @@ const QR_LIGHT = '#FFFFFF';
  * Copying always gives the plain value.
  */
 export function groupForReading(value: string): string {
-  return /^[a-z0-9]{14,130}$/i.test(value) ? (value.match(/.{1,4}/g) ?? [value]).join(' ') : value;
+  if (!/^[a-z0-9]{14,130}$/i.test(value)) return value;
+  // Six groups per line: a bc1q address takes 2 lines, a silent payment
+  // address 5, the same on every screen width.
+  const groups = value.match(/.{1,4}/g) ?? [value];
+  const lines: string[] = [];
+  for (let i = 0; i < groups.length; i += 6) lines.push(groups.slice(i, i + 6).join(' '));
+  return lines.join('\n');
 }
 
 export function QrBlock({ value, uri }: { value: string; uri?: string }) {
@@ -69,6 +75,13 @@ const useStyles = makeStyles((colors) =>
     },
     raw: { fontSize: 11, color: colors.textDim, lineHeight: 16 },
     // Grouped addresses: bigger, brighter, centered, like a card number.
-    grouped: { fontSize: 15, lineHeight: 24, color: colors.text, textAlign: 'center', letterSpacing: 0.5 },
+    grouped: {
+      fontSize: 15,
+      lineHeight: 24,
+      color: colors.text,
+      textAlign: 'center',
+      letterSpacing: 0.5,
+      paddingHorizontal: space.lg,
+    },
   }),
 );

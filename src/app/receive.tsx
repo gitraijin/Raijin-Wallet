@@ -157,6 +157,19 @@ function SilentPaymentReceive() {
   }, [sp]);
 
   const address = sp.address();
+  const [busy, setBusy] = useState(false);
+  const act = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+      setStatus(sp.status());
+    }
+  };
   const rescan = async () => {
     setError(null);
     const height = Number(from.trim());
@@ -181,12 +194,19 @@ function SilentPaymentReceive() {
       <QrBlock value={address} uri={address.toUpperCase()} />
       {status ? (
         <Mono style={styles.hint}>
-          {status.error
-            ? t('receive.spError', { error: status.error })
-            : status.scanning && status.scanned < status.tip
-              ? t('receive.spScanning', { scanned: status.scanned, tip: status.tip })
-              : t('receive.spStatus', { scanned: status.scanned, birthday: status.birthday })}
+          {status.paused
+            ? t('receive.spPaused', { scanned: status.scanned })
+            : status.error
+              ? t('receive.spError', { error: status.error })
+              : status.scanning && status.scanned < status.tip
+                ? t('receive.spScanning', { scanned: status.scanned, tip: status.tip })
+                : t('receive.spStatus', { scanned: status.scanned, birthday: status.birthday })}
         </Mono>
+      ) : null}
+      {status?.paused ? (
+        <Button label={t('receive.spResume')} variant="secondary" loading={busy} onPress={() => act(() => sp.resume())} />
+      ) : status?.scanning && status.scanned < status.tip ? (
+        <Button label={t('receive.spStop')} variant="ghost" loading={busy} onPress={() => act(() => sp.pause())} />
       ) : null}
       <View style={styles.field}>
         <Label>{t('receive.spRescan')}</Label>

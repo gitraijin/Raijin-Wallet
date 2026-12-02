@@ -192,9 +192,17 @@ export class OnchainWallet {
   }
 
   /** Scanner progress, or null before the first scan. */
-  spStatus(): { birthday: number; scanned: number; coins: number } | null {
+  spStatus(): { birthday: number; scanned: number; coins: number; paused: boolean } | null {
     const s = this.spScanner?.state;
-    return s ? { birthday: s.birthday, scanned: s.scanned, coins: s.coins.length } : null;
+    return s ? { birthday: s.birthday, scanned: s.scanned, coins: s.coins.length, paused: !!s.paused } : null;
+  }
+
+  async spPause() {
+    await (await this.spLoad()).pause();
+  }
+
+  async spResume() {
+    await (await this.spLoad()).resume();
   }
 
   async spRescanFrom(height: number) {

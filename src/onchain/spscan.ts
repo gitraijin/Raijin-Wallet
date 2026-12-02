@@ -56,6 +56,11 @@ export type SpState = {
   /** Highest block scanned. */
   scanned: number;
   coins: SpCoin[];
+  /**
+   * Stopped by the user: no scanning until resumed. Nothing is skipped, the
+   * scan goes on from `scanned` (payments in later blocks are found then).
+   */
+  paused?: boolean;
 };
 
 type IndexItem = { txid: string; tweak: string; outputs: string[] };
@@ -159,7 +164,19 @@ export class SpScanner {
 
   /** Scan again from `height` (for words restored from another wallet). Keeps found coins. */
   async rescanFrom(height: number) {
-    this.state = { ...this.state, birthday: height, scanned: height - 1 };
+    this.state = { ...this.state, birthday: height, scanned: height - 1, paused: false };
+    await this.save();
+  }
+
+  /** Stops a running scan after the current batch and pauses scanning. */
+  async pause() {
+    this.state.paused = true;
+    await this.save();
+    await this.running?.catch(() => {});
+  }
+
+  async resume() {
+    this.state.paused = false;
     await this.save();
   }
 
@@ -174,6 +191,7 @@ export class SpScanner {
   }
 
   private async run(tip: number, onProgress?: (height: number) => void) {
+    if (this.state.paused) return;
     const server = await getSpServer();
     // Never ahead of the index server (it may lag the Electrum tip).
     const info = await rawRequest(`${server}/info`, { timeoutMs: 20_000 });
@@ -182,7 +200,7 @@ export class SpScanner {
     tip = Math.min(tip, indexed);
     const PARALLEL = 4;
     let next = this.state.scanned + 1;
-    while (next <= tip) {
+    while (next <= tip && !this.state.paused) {
       const heights: number[] = [];
       for (let h = next; h <= tip && heights.length < PARALLEL; h++) heights.push(h);
       const blocks = await Promise.all(heights.map((h) => fetchIndex(server, h)));
@@ -191,7 +209,7 @@ export class SpScanner {
       this.state.scanned = next - 1;
       onProgress?.(this.state.scanned);
       // Save every few batches, so a long scan resumes after a restart.
-      if (heights[0] % 20 < PARALLEL || next > tip) await this.save();
+      if (heights[0] % 20 < PARALLEL || next > tip || this.state.paused) await this.save();
     }
   }
 

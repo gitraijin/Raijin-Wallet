@@ -169,7 +169,13 @@ export async function createOnchainBackend(uri: string): Promise<WalletBackend> 
         return s ? { ...s, tip: wallet.tip, scanning: spScanning, error: spError } : null;
       },
       rescanFrom: async (height: number) => {
+        await wallet.spPause();
         await wallet.spRescanFrom(height);
+        spScan();
+      },
+      pause: () => wallet.spPause(),
+      resume: async () => {
+        await wallet.spResume();
         spScan();
       },
     },

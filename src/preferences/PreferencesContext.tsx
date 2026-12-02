@@ -39,7 +39,7 @@ export type Preferences = {
   haptics: boolean;
   /** Shaking the phone hides/shows amounts, like the eye button. */
   shakeToHide: boolean;
-  /** Shape of QR code modules. */
+  /** Shape of QR code modules (new installs: dots). */
   qrStyle: 'square' | 'rounded' | 'dots';
   /** System notification when a payment arrives. */
   notifications: boolean;
@@ -105,7 +105,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       scanlines: false,
       haptics: true,
       shakeToHide: true,
-      qrStyle: 'rounded',
+      qrStyle: 'dots',
       notifications: true,
       screenProtection: true,
       pinLimit: '10000',
@@ -145,7 +145,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       scanlines: false,
       haptics: true,
       shakeToHide: true,
-      qrStyle: 'rounded',
+      qrStyle: 'dots',
       notifications: true,
       screenProtection: true,
       pinLimit: '10000',

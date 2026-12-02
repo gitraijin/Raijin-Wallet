@@ -48,7 +48,7 @@ function defaultSettings(): ThemeSettings {
     darkFrom: 20,
     darkUntil: 7,
     // Fujin style (round and calm) by default since 0.2.0; Terminal stays one tap away.
-    uiStyle: 'fujin',
+    uiStyle: 'kumo',
   };
 }
 

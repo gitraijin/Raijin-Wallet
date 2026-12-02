@@ -15,6 +15,7 @@ import * as SecureStore from '@/lib/secure-store';
 
 import { connectAny, type ElectrumClient, scriptHash } from './electrum';
 import { checkProposal, checkSigned, fetchProposal, P2WPKH_INPUT_VSIZE } from './payjoin';
+import { decodeSpAddress, isSpAddress, p2trScript, spOutputKeys } from './silentpayments';
 
 const GAP = 20;
 let NET = btc.NETWORK;
@@ -26,6 +27,8 @@ export function useRegtestForTests() {
   COIN = 1;
 }
 const DUST = 546;
+/** Any valid x-only key: only the size of the Taproot output matters for coin selection. */
+const SP_PLACEHOLDER = hex.decode('79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798');
 
 type Chain = 0 | 1; // 0 receive, 1 change
 
@@ -294,8 +297,13 @@ export class OnchainWallet {
    */
   build(opts: { to: string; amount: number | null; feeRate: number; outpoints?: string[] }) {
     // Bech32 may come upper-case from a QR code; outputs compare lower-case.
-    if (/^(bc|tb|bcrt)1/i.test(opts.to)) opts = { ...opts, to: opts.to.toLowerCase() };
-    btc.Address(NET).decode(opts.to);
+    if (/^(bc|tb|bcrt|sp|tsp|sprt)1/i.test(opts.to)) opts = { ...opts, to: opts.to.toLowerCase() };
+    // Silent payment: coins are chosen for a Taproot output of the same size,
+    // whose real key depends on those coins and is put in before signing.
+    const sp = isSpAddress(opts.to) ? decodeSpAddress(opts.to) : null;
+    if (sp && sp.network !== (COIN === 0 ? 'mainnet' : 'regtest')) throw new Error('Silent payment address for another network.');
+    const target = sp ? btc.p2tr(SP_PLACEHOLDER, undefined, NET).address! : opts.to;
+    btc.Address(NET).decode(target);
     let coins = this.utxos();
     if (opts.outpoints?.length) coins = coins.filter((u) => opts.outpoints!.includes(`${u.txid}:${u.vout}`));
     if (!coins.length) throw new Error('No coins to spend.');
@@ -307,14 +315,29 @@ export class OnchainWallet {
     const sweep = opts.amount === null;
     if (!sweep && (!Number.isInteger(opts.amount) || opts.amount! < DUST)) throw new Error(`At least ${DUST} sats.`);
     const change = this.changeAddress();
-    const selected = btc.selectUTXO(inputs, sweep ? [] : [{ address: opts.to, amount: BigInt(opts.amount!) }], sweep ? 'all' : 'default', {
+    const selected = btc.selectUTXO(inputs, sweep ? [] : [{ address: target, amount: BigInt(opts.amount!) }], sweep ? 'all' : 'default', {
       feePerByte: BigInt(Math.max(1, Math.ceil(opts.feeRate))),
-      changeAddress: sweep ? opts.to : change.address,
+      changeAddress: sweep ? target : change.address,
       createTx: true,
       network: NET,
     });
     if (!selected?.tx) throw new Error('Not enough funds for amount and fee.');
     const tx = selected.tx;
+    let paymentScript = btc.OutScript.encode(btc.Address(NET).decode(target));
+    if (sp) {
+      const spIn = [];
+      for (let i = 0; i < tx.inputsLength; i++) {
+        const input = tx.getInput(i);
+        const info = this.addrs.get(scriptHash(input.witnessUtxo!.script))!;
+        spIn.push({ txid: hex.encode(input.txid!), vout: input.index!, privateKey: this.privateKey(info) });
+      }
+      const real = p2trScript(spOutputKeys(spIn, [sp])[0]);
+      const placeholder = hex.encode(paymentScript);
+      for (let i = 0; i < tx.outputsLength; i++) {
+        if (hex.encode(tx.getOutput(i).script!) === placeholder) tx.updateOutput(i, { script: real });
+      }
+      paymentScript = real;
+    }
     for (let i = 0; i < tx.inputsLength; i++) {
       const input = tx.getInput(i);
       const info = this.addrs.get(scriptHash(input.witnessUtxo!.script));
@@ -323,7 +346,7 @@ export class OnchainWallet {
     }
     tx.finalize();
     const outputs = selected.outputs.map((o) => ({ address: (o as { address?: string }).address, amount: Number(o.amount) }));
-    const sent = outputs.filter((o) => o.address === opts.to).reduce((s, o) => s + o.amount, 0);
+    const sent = outputs.filter((o) => o.address === target).reduce((s, o) => s + o.amount, 0);
     const changeOut = sweep ? 0 : outputs.filter((o) => o.address === change.address).reduce((s, o) => s + o.amount, 0);
     let changeIndex: number | undefined;
     for (let i = 0; i < tx.outputsLength; i++) {
@@ -338,7 +361,7 @@ export class OnchainWallet {
       vsize: tx.vsize,
       tx,
       changeIndex,
-      paymentScript: btc.OutScript.encode(btc.Address(NET).decode(opts.to)),
+      paymentScript,
       feeRate: Number(selected.fee) / tx.vsize,
     };
   }

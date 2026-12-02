@@ -76,6 +76,8 @@ export const dePlain: Partial<Dict> = {
   "detail.payjoinFee": "Payjoin, Mehrgebühr bis",
   "send.payjoinUsed": "Payjoin: Der Empfänger hat eine eigene Münze beigesteuert.",
   "send.payjoinFallback": "Payjoin ging nicht. Die normale Transaktion wurde gesendet.",
+  "send.spDetected": "Silent-Payment-Adresse: On-Chain-Zahlung an einen neuen Taproot-Ausgang.",
+  "send.spUnsupported": "Diese Wallet kann nicht an Silent-Payment-Adressen zahlen. Nimm die eigene Bitcoin-Wallet der App.",
   "detail.validUntil": "Angebot gültig bis",
   "settings.notAvailable": "Nicht verfügbar",
   "settings.lockHint": "Sperrt beim Start und nach 1 Minute im Hintergrund.",

@@ -102,6 +102,8 @@ export type BackendInfo = {
   /** What the send screen accepts; drives the destination hint. */
   sendTargets: SendTarget[];
   onchainReceive: boolean;
+  /** Can pay to silent payment (sp1…) addresses, BIP352. */
+  silentPayments?: boolean;
   /**
    * The connection itself needs Tor (an .onion host), whatever the "everything
    * over Tor" setting says. Drives the TOR badge: Tor may still be running for

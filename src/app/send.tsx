@@ -72,6 +72,10 @@ export default function Send() {
     input.type === 'lightning' ? input.invoice : input.type === 'onchain' ? input.lightning : undefined;
   const onchain = input.type === 'onchain' && !invoice ? input : null;
   const onchainUnsupported = onchain !== null && !canOnchain;
+  // Silent payments: only wallets that can build them (the app's own on-chain wallet).
+  const spCapable = !!backend?.info.silentPayments;
+  const spTarget = onchain?.silentPayment && spCapable ? onchain.silentPayment : null;
+  const spUnsupported = onchain !== null && canOnchain && !spCapable && onchain.silentPayment === onchain.address;
   const sendAll = onchain !== null && amountMode === 'all';
 
   // Amounts can be typed in the bitcoin unit or, with a known price, in fiat.
@@ -152,13 +156,13 @@ export default function Send() {
       if (onchain && backend.prepareOnchainSend && feeRate !== undefined) {
         setSummary(
           await backend.prepareOnchainSend({
-            address: onchain.address,
+            address: spTarget ?? onchain.address,
             amountSats: sendAll ? undefined : parsedAmount,
             sendAll,
             satPerVbyte: feeRate,
             label: onchain.label,
             outpoints: coins.length ? coins : undefined,
-            payjoinUrl: onchain.payjoin,
+            payjoinUrl: spTarget ? undefined : onchain.payjoin,
           }),
         );
       } else {
@@ -295,9 +299,12 @@ export default function Send() {
         {invoice && input.type === 'onchain' ? (
           <Mono style={styles.hint}>{t('send.unifiedHint')}</Mono>
         ) : null}
-        {onchain && canOnchain ? <Mono style={styles.hint}>{t('send.onchainDetected')}</Mono> : null}
+        {onchain && canOnchain && !spUnsupported ? (
+          <Mono style={styles.hint}>{t(spTarget ? 'send.spDetected' : 'send.onchainDetected')}</Mono>
+        ) : null}
         {input.type === 'lnurl' ? <Mono style={styles.hint}>{t('send.lnurlDetected')}</Mono> : null}
         {onchainUnsupported ? <ErrorText>{t('send.onchainUnsupported')}</ErrorText> : null}
+        {spUnsupported ? <ErrorText>{t('send.spUnsupported')}</ErrorText> : null}
       </View>
 
       {onchain && canOnchain ? (
@@ -354,6 +361,7 @@ export default function Send() {
           destination.trim() === '' ||
           amountInvalid ||
           onchainUnsupported ||
+          spUnsupported ||
           (onchain !== null && !onchainReady)
         }
       />

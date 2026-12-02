@@ -195,6 +195,8 @@ export const ja: Dict = {
   "detail.payjoinFee": "payjoin 追加手数料（最大）",
   "send.payjoinUsed": "> payjoin: 受取人が自分のコインを追加しました。",
   "send.payjoinFallback": "> payjoin はできませんでした。通常のトランザクションを送信しました。",
+  "send.spDetected": "> サイレントペイメントアドレス：新しい taproot 出力へのオンチェーン支払い。",
+  "send.spUnsupported": "このウォレットはサイレントペイメントアドレスに支払えません。アプリ内のビットコインウォレットを使ってください。",
   "detail.validUntil": "見積もりの有効期限",
   "target.lightning": "lightning 請求書",
   "target.bitcoin": "ビットコインアドレス",

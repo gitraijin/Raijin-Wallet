@@ -195,6 +195,8 @@ export const ru: Dict = {
   "detail.payjoinFee": "payjoin, доп. комиссия до",
   "send.payjoinUsed": "> payjoin: получатель добавил свою монету.",
   "send.payjoinFallback": "> payjoin не удался; отправлена обычная транзакция.",
+  "send.spDetected": "> адрес silent payment: on-chain платёж на новый taproot-выход.",
+  "send.spUnsupported": "Этот кошелёк не может платить на адреса silent payment. Используйте собственный bitcoin-кошелёк приложения.",
   "detail.validUntil": "котировка действует до",
   "target.lightning": "lightning-счёт",
   "target.bitcoin": "биткоин-адрес",

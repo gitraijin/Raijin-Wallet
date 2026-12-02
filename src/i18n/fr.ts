@@ -214,6 +214,8 @@ export const fr: Dict = {
   'detail.payjoinFee': 'payjoin, frais en plus jusqu\'à',
   'send.payjoinUsed': '> payjoin : le destinataire a ajouté une pièce à lui.',
   'send.payjoinFallback': '> payjoin impossible ; la transaction normale a été envoyée.',
+  'send.spDetected': '> adresse silent payment : paiement on-chain vers une nouvelle sortie taproot.',
+  'send.spUnsupported': 'Ce portefeuille ne peut pas payer les adresses silent payment. Utilisez le portefeuille bitcoin de l\'app.',
   'detail.validUntil': 'offre valable jusqu’à',
 
   'target.lightning': 'facture lightning',

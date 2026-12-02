@@ -214,6 +214,8 @@ export const es: Dict = {
   'detail.payjoinFee': 'payjoin, comisión extra hasta',
   'send.payjoinUsed': '> payjoin: el destinatario añadió una moneda propia.',
   'send.payjoinFallback': '> payjoin no fue posible; se envió la transacción normal.',
+  'send.spDetected': '> dirección silent payment: pago on-chain a una salida taproot nueva.',
+  'send.spUnsupported': 'Esta cartera no puede pagar a direcciones silent payment. Usa la cartera bitcoin propia de la app.',
   'detail.validUntil': 'oferta válida hasta',
 
   'target.lightning': 'factura lightning',

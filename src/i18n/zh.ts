@@ -195,6 +195,8 @@ export const zh: Dict = {
   "detail.payjoinFee": "payjoin 额外手续费（最多）",
   "send.payjoinUsed": "> payjoin：收款方加入了自己的一枚币。",
   "send.payjoinFallback": "> payjoin 未成功；已发送普通交易。",
+  "send.spDetected": "> 静默支付地址：链上支付到一个新的 taproot 输出。",
+  "send.spUnsupported": "此钱包无法支付到静默支付地址。请使用应用自带的比特币钱包。",
   "detail.validUntil": "报价有效至",
   "target.lightning": "闪电发票",
   "target.bitcoin": "比特币地址",

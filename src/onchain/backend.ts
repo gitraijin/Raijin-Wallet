@@ -11,6 +11,7 @@ import type { FeeEstimate, OnchainSendRequest, SendQuote, Utxo, WalletBackend, W
 
 import { loadSeed, parseOnchainUri, stateKey } from './keys';
 import { payjoinEndpointOk } from './payjoin';
+import { isSpAddress } from './silentpayments';
 import { OnchainWallet } from './wallet';
 
 export const ONCHAIN_URI = 'raijin-onchain://bip84';
@@ -44,7 +45,8 @@ export async function createOnchainBackend(uri: string): Promise<WalletBackend> 
     rate: number,
     payjoinUrl: string | undefined,
   ): SendQuote => {
-    const pj = payjoinUrl && payjoinEndpointOk(payjoinUrl) ? payjoinUrl : undefined;
+    // No payjoin to a silent payment: the output key depends on the original inputs.
+    const pj = payjoinUrl && payjoinEndpointOk(payjoinUrl) && !isSpAddress(destination) ? payjoinUrl : undefined;
     const details: SendQuote['details'] = [{ key: 'feeRate', text: `${rate} sat/vB` }];
     if (pj) details.push({ key: 'payjoinFee', sats: BigInt(OnchainWallet.payjoinMaxContribution(draft)) });
     return {
@@ -90,6 +92,7 @@ export async function createOnchainBackend(uri: string): Promise<WalletBackend> 
       network: 'mainnet',
       sendTargets: ['bitcoin'],
       onchainReceive: true,
+      silentPayments: true,
     },
 
     async getSnapshot(): Promise<WalletSnapshot> {
@@ -142,7 +145,7 @@ export async function createOnchainBackend(uri: string): Promise<WalletBackend> 
       if (input.type !== 'onchain') throw new Error('This is an on-chain wallet: paste a bitcoin address.');
       const rates = await wallet.feeRates();
       return prepareOnchainSend({
-        address: input.address,
+        address: input.silentPayment ?? input.address,
         amountSats: request.amountSats ?? input.amountSats,
         sendAll: false,
         satPerVbyte: rates.medium,

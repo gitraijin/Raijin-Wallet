@@ -214,6 +214,8 @@ export const de: Dict = {
   'detail.payjoinFee': 'payjoin, mehrgebühr bis',
   'send.payjoinUsed': '> payjoin: der empfänger hat eine eigene münze beigesteuert.',
   'send.payjoinFallback': '> payjoin ging nicht; die normale transaktion wurde gesendet.',
+  'send.spDetected': '> silent-payment-adresse: on-chain-zahlung an einen neuen taproot-ausgang.',
+  'send.spUnsupported': 'Diese Wallet kann nicht an Silent-Payment-Adressen zahlen. Nimm die eigene Bitcoin-Wallet der App.',
   'detail.validUntil': 'angebot gültig bis',
 
   'target.lightning': 'lightning-rechnung',

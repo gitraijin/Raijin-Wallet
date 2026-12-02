@@ -12,6 +12,7 @@
     "@getalby/lightning-tools": "^10.0.0",
     "@getalby/sdk": "^9.0.0",
     "@noble/ciphers": "^2.4.0",
+    "@noble/curves": "^2.4.0",
     "@noble/hashes": "^2.4.0",
     "@scure/bip32": "2.4.0",
     "@scure/bip39": "^2.4.0",

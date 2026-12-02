@@ -216,6 +216,8 @@ export const en = {
   'detail.payjoinFee': 'payjoin, extra fee up to',
   'send.payjoinUsed': '> payjoin: the recipient added a coin of its own.',
   'send.payjoinFallback': '> payjoin was not possible; the normal transaction was sent.',
+  'send.spDetected': '> silent payment address: on-chain payment to a fresh taproot output.',
+  'send.spUnsupported': 'This wallet cannot pay silent payment addresses. Use the app\'s own bitcoin wallet.',
   'detail.validUntil': 'quote valid until',
 
   'target.lightning': 'lightning invoice',

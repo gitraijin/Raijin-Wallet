@@ -1,4 +1,5 @@
 import { isLnurl } from '@/lightning/lnurl';
+import { isSpAddress } from '@/onchain/silentpayments';
 
 import { parseUnits } from './format';
 
@@ -18,6 +19,8 @@ export type PaymentInput =
       lightning?: string;
       /** BIP78 payjoin endpoint (pj=). */
       payjoin?: string;
+      /** BIP352 silent payment address: the address itself, or an sp= alternative. */
+      silentPayment?: string;
     }
   /** LNURL (pay or withdraw) or Lightning address; resolved on the LNURL screen. */
   | { type: 'lnurl'; value: string }
@@ -68,7 +71,11 @@ export function parsePaymentInput(raw: string): PaymentInput {
       }
     }
     const lightning = params.get('lightning');
-    if (!isBitcoinAddress(address)) {
+    const spParam = params.get('sp');
+    const silentPayment = isSpAddress(address) ? address : spParam && isSpAddress(spParam) ? spParam : undefined;
+    if (!isBitcoinAddress(address) && !isSpAddress(address)) {
+      // Only an sp= address: pay that.
+      if (silentPayment && !address) return { type: 'onchain', address: silentPayment, silentPayment, amountSats: params.get('amount') ? parseUnits(params.get('amount')!, 8) : undefined };
       // BIP21 allows an empty address when a lightning invoice is given.
       return lightning && isLightningInvoice(lightning)
         ? { type: 'lightning', invoice: lightning }
@@ -82,10 +89,12 @@ export function parsePaymentInput(raw: string): PaymentInput {
       label: params.get('label') || params.get('message') || undefined,
       lightning: lightning && isLightningInvoice(lightning) ? lightning : undefined,
       payjoin: params.get('pj') || undefined,
+      silentPayment,
     };
   }
 
   if (isBitcoinAddress(value)) return { type: 'onchain', address: value };
+  if (isSpAddress(value)) return { type: 'onchain', address: value, silentPayment: value };
   if (isLnurl(value)) return { type: 'lnurl', value };
   return { type: 'unknown', value };
 }

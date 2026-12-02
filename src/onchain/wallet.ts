@@ -15,7 +15,9 @@ import * as SecureStore from '@/lib/secure-store';
 
 import { connectAny, type ElectrumClient, scriptHash } from './electrum';
 import { checkProposal, checkSigned, fetchProposal, P2WPKH_INPUT_VSIZE } from './payjoin';
-import { decodeSpAddress, isSpAddress, p2trScript, spOutputKeys } from './silentpayments';
+import { decodeSpAddress, encodeSpAddress, isSpAddress, p2trScript, spKeyPaths, spLabel, spOutputKeys, spPrivateKey } from './silentpayments';
+import { SpScanner, type SpCoin, type TxOutputs } from './spscan';
+import { schnorr } from '@noble/curves/secp256k1.js';
 
 const GAP = 20;
 let NET = btc.NETWORK;
@@ -29,10 +31,20 @@ export function useRegtestForTests() {
 const DUST = 546;
 /** Any valid x-only key: only the size of the Taproot output matters for coin selection. */
 const SP_PLACEHOLDER = hex.decode('79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798');
+const SP_PLACEHOLDER_TR = btc.p2tr(SP_PLACEHOLDER);
 
 type Chain = 0 | 1; // 0 receive, 1 change
 
-export type AddressInfo = { chain: Chain; index: number; address: string; script: Uint8Array; scripthash: string };
+export type AddressInfo = {
+  chain: Chain;
+  /** -1 for a silent payment output (no HD index). */
+  index: number;
+  address: string;
+  script: Uint8Array;
+  scripthash: string;
+  /** Silent payment output: the tweak to add to the spend key. */
+  spTweak?: bigint;
+};
 export type OnchainUtxo = { txid: string; vout: number; value: number; height: number; address: AddressInfo };
 export type OnchainTx = {
   txid: string;
@@ -61,15 +73,24 @@ export class OnchainWallet {
 
   private stateKey: string;
 
-  private constructor(account: HDKey, stateKey: string) {
+  /** BIP352 keys of this account. */
+  private sp: { scan: HDKey; spend: HDKey };
+  spScanner: SpScanner | null = null;
+
+  private constructor(account: HDKey, stateKey: string, sp: { scan: HDKey; spend: HDKey }) {
     this.account = account;
     this.stateKey = stateKey;
+    this.sp = sp;
   }
 
-  /** BIP84 account `account` (m/84'/0'/account') of a BIP39 seed. */
+  /** BIP84 account `account` (m/84'/0'/account') of a BIP39 seed, plus its BIP352 keys. */
   static async open(seed: Uint8Array, account: number, stateKey: string): Promise<OnchainWallet> {
     const root = HDKey.fromMasterSeed(seed);
-    const wallet = new OnchainWallet(root.derive(`m/84'/${COIN}'/${account}'`), stateKey);
+    const paths = spKeyPaths(COIN, account);
+    const wallet = new OnchainWallet(root.derive(`m/84'/${COIN}'/${account}'`), stateKey, {
+      scan: root.derive(paths.scan),
+      spend: root.derive(paths.spend),
+    });
     try {
       const raw = await SecureStore.getItemAsync(stateKey);
       if (raw) wallet.used = (JSON.parse(raw) as StoredState).used;
@@ -91,7 +112,91 @@ export class OnchainWallet {
   }
 
   private privateKey(info: AddressInfo): Uint8Array {
+    if (info.spTweak !== undefined) return spPrivateKey(this.sp.spend.privateKey!, info.spTweak);
     return this.account.deriveChild(info.chain).deriveChild(info.index).privateKey!;
+  }
+
+  /* ---------------- silent payments (receive) ---------------- */
+
+  /** Our static silent payment address (sp1…). */
+  spAddress(): string {
+    return encodeSpAddress(this.sp.scan.publicKey!, this.sp.spend.publicKey!, COIN === 0 ? 'mainnet' : 'regtest');
+  }
+
+  /** Taproot outputs of a transaction, for the scanner. */
+  private async taprootOutputs(txid: string): Promise<TxOutputs> {
+    await this.connect();
+    const t = await this.tx(txid);
+    const out: TxOutputs = [];
+    for (let i = 0; i < t.outputsLength; i++) {
+      const o = t.getOutput(i);
+      if (o.script && o.script.length === 34 && o.script[0] === 0x51 && o.script[1] === 0x20)
+        out.push({ vout: i, xonly: o.script.slice(2), value: Number(o.amount) });
+    }
+    return out;
+  }
+
+  /** Loads the scanner state (once); a new one starts at `tip`. */
+  private async spLoad(): Promise<SpScanner> {
+    if (!this.spScanner) {
+      const label = spLabel(this.sp.scan.privateKey!, 0);
+      this.spScanner = await SpScanner.load(
+        { scanPrivate: this.sp.scan.privateKey!, spendPublic: this.sp.spend.publicKey!, label0: { point: label.point.toBytes(true), tweak: label.tweak } },
+        `${this.stateKey}.sp`,
+        this.tip,
+        (txid) => this.taprootOutputs(txid),
+      );
+      this.spAdopt(this.spScanner.state.coins);
+    }
+    return this.spScanner;
+  }
+
+  /** Found silent payment outputs become addresses the wallet follows over Electrum. */
+  private spAdopt(coins: SpCoin[]) {
+    for (const c of coins) {
+      const script = p2trScript(hex.decode(c.xonly));
+      const sh = scriptHash(script);
+      if (this.addrs.has(sh)) continue;
+      const info: AddressInfo = {
+        chain: 0,
+        index: -1,
+        address: btc.Address(NET).encode(btc.OutScript.decode(script)),
+        script,
+        scripthash: sh,
+        spTweak: BigInt('0x' + c.tweak),
+      };
+      this.addrs.set(sh, info);
+      this.byAddress.set(info.address, info);
+    }
+  }
+
+  /** Scans new blocks for silent payments (needs `sync` first for the tip). */
+  async spScan(onProgress?: (height: number) => void): Promise<number> {
+    const scanner = await this.spLoad();
+    const before = scanner.state.coins.length;
+    await scanner.scanTo(this.tip, onProgress);
+    this.spAdopt(scanner.state.coins);
+    const added = scanner.state.coins.length - before;
+    if (added) {
+      const client = await this.connect();
+      for (const a of this.addrs.values()) {
+        if (a.spTweak === undefined) continue;
+        this.histories.set(a.scripthash, (await client.request('blockchain.scripthash.get_history', [a.scripthash])) as { tx_hash: string; height: number }[]);
+      }
+      await this.fetchTransactions();
+    }
+    return added;
+  }
+
+  /** Scanner progress, or null before the first scan. */
+  spStatus(): { birthday: number; scanned: number; coins: number } | null {
+    const s = this.spScanner?.state;
+    return s ? { birthday: s.birthday, scanned: s.scanned, coins: s.coins.length } : null;
+  }
+
+  async spRescanFrom(height: number) {
+    const scanner = await this.spLoad();
+    await scanner.rescanFrom(height);
   }
 
   async connect(): Promise<ElectrumClient> {
@@ -133,6 +238,13 @@ export class OnchainWallet {
       }
       this.used[chain] = lastUsed + 1;
     }
+    // Silent payment outputs found earlier.
+    await this.spLoad().catch(() => null);
+    const spAddrs = [...this.addrs.values()].filter((a) => a.spTweak !== undefined);
+    const spHist = await Promise.all(
+      spAddrs.map((a) => client.request('blockchain.scripthash.get_history', [a.scripthash]) as Promise<{ tx_hash: string; height: number }[]>),
+    );
+    spAddrs.forEach((a, i) => this.histories.set(a.scripthash, spHist[i]));
     await this.saveState();
     await this.fetchTransactions();
   }
@@ -310,8 +422,13 @@ export class OnchainWallet {
     const inputs = coins.map((u) => ({
       txid: hex.decode(u.txid),
       index: u.vout,
-      witnessUtxo: { script: u.address.script, amount: BigInt(u.value) },
+      // Silent payment coins are key-path Taproot outputs whose key is not a
+      // BIP86 commitment, which btc-signer's estimator refuses: they enter coin
+      // selection as a same-size placeholder and get their real script after.
+      witnessUtxo: { script: u.address.spTweak !== undefined ? SP_PLACEHOLDER_TR.script : u.address.script, amount: BigInt(u.value) },
+      ...(u.address.spTweak !== undefined ? { tapInternalKey: SP_PLACEHOLDER } : {}),
     }));
+    const spCoins = new Map(coins.filter((u) => u.address.spTweak !== undefined).map((u) => [`${u.txid}:${u.vout}`, u]));
     const sweep = opts.amount === null;
     if (!sweep && (!Number.isInteger(opts.amount) || opts.amount! < DUST)) throw new Error(`At least ${DUST} sats.`);
     const change = this.changeAddress();
@@ -323,13 +440,18 @@ export class OnchainWallet {
     });
     if (!selected?.tx) throw new Error('Not enough funds for amount and fee.');
     const tx = selected.tx;
+    for (let i = 0; i < tx.inputsLength; i++) {
+      const input = tx.getInput(i);
+      const coin = spCoins.get(`${hex.encode(input.txid!)}:${input.index}`);
+      if (coin) tx.updateInput(i, { witnessUtxo: { script: coin.address.script, amount: BigInt(coin.value) }, tapInternalKey: undefined }, true);
+    }
     let paymentScript = btc.OutScript.encode(btc.Address(NET).decode(target));
     if (sp) {
       const spIn = [];
       for (let i = 0; i < tx.inputsLength; i++) {
         const input = tx.getInput(i);
         const info = this.addrs.get(scriptHash(input.witnessUtxo!.script))!;
-        spIn.push({ txid: hex.encode(input.txid!), vout: input.index!, privateKey: this.privateKey(info) });
+        spIn.push({ txid: hex.encode(input.txid!), vout: input.index!, privateKey: this.privateKey(info), taproot: info.spTweak !== undefined });
       }
       const real = p2trScript(spOutputKeys(spIn, [sp])[0]);
       const placeholder = hex.encode(paymentScript);
@@ -338,12 +460,7 @@ export class OnchainWallet {
       }
       paymentScript = real;
     }
-    for (let i = 0; i < tx.inputsLength; i++) {
-      const input = tx.getInput(i);
-      const info = this.addrs.get(scriptHash(input.witnessUtxo!.script));
-      if (!info) throw new Error('unknown input');
-      tx.signIdx(this.privateKey(info), i);
-    }
+    this.signInputs(tx, [...Array(tx.inputsLength).keys()]);
     tx.finalize();
     const outputs = selected.outputs.map((o) => ({ address: (o as { address?: string }).address, amount: Number(o.amount) }));
     const sent = outputs.filter((o) => o.address === target).reduce((s, o) => s + o.amount, 0);
@@ -364,6 +481,40 @@ export class OnchainWallet {
       paymentScript,
       feeRate: Number(selected.fee) / tx.vsize,
     };
+  }
+
+  /**
+   * Signs our inputs. P2WPKH through btc-signer; silent payment outputs are
+   * Taproot outputs whose key is used as is (no BIP86 tweak), so their
+   * key-path signature is made here.
+   */
+  private signInputs(tx: btc.Transaction, idxs: number[]) {
+    let prevScripts: Uint8Array[] | null = null;
+    let amounts: bigint[] = [];
+    for (const i of idxs) {
+      const input = tx.getInput(i);
+      const info = this.addrs.get(scriptHash(input.witnessUtxo!.script));
+      if (!info) throw new Error('unknown input');
+      if (info.spTweak === undefined) {
+        tx.signIdx(this.privateKey(info), i);
+        continue;
+      }
+      if (!prevScripts) {
+        prevScripts = [];
+        amounts = [];
+        for (let j = 0; j < tx.inputsLength; j++) {
+          const u = tx.getInput(j).witnessUtxo;
+          if (!u) throw new Error('input without utxo');
+          prevScripts.push(u.script);
+          amounts.push(u.amount);
+        }
+      }
+      const hash = tx.preimageWitnessV1(i, prevScripts, btc.SigHash.DEFAULT, amounts);
+      const key = this.privateKey(info);
+      const sig = schnorr.sign(hash, key, btc.utils.randomPrivateKeyBytes());
+      if (hex.encode(schnorr.getPublicKey(key)) !== hex.encode(info.script.slice(2))) throw new Error('silent payment key mismatch');
+      tx.updateInput(i, { tapKeySig: sig }, true);
+    }
   }
 
   /** What a payjoin may take from our change: one P2WPKH input at the original rate. */
@@ -390,12 +541,8 @@ export class OnchainWallet {
     const proposal = await fetchProposal(url, req);
     const isOwn = (script: Uint8Array) => this.addrs.has(scriptHash(script));
     const check = checkProposal(draft.tx, proposal, req, isOwn, draft.paymentScript);
-    for (const i of check.ourInputs) {
-      const info = this.addrs.get(scriptHash(proposal.getInput(i).witnessUtxo!.script));
-      if (!info) throw new Error('unknown input');
-      proposal.signIdx(this.privateKey(info), i);
-      proposal.finalizeIdx(i);
-    }
+    this.signInputs(proposal, check.ourInputs);
+    for (const i of check.ourInputs) proposal.finalizeIdx(i);
     if (!proposal.isFinal) throw new Error('payjoin: proposal not complete');
     checkSigned(draft.tx, proposal, check, req.minFeeRate);
     return { hex: proposal.hex, txid: proposal.id, fee: Number(proposal.fee) };

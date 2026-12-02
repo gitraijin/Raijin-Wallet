@@ -24,6 +24,27 @@ export async function createOnchainBackend(uri: string): Promise<WalletBackend> 
   await wallet.sync();
   let lastSync = new Date();
   let syncing: Promise<void> | null = null;
+  const listeners = new Set<() => void>();
+
+  // Silent payments: scan new blocks in the background after every sync.
+  let spScanning = false;
+  let spError: string | null = null;
+  const spScan = () => {
+    if (spScanning) return;
+    spScanning = true;
+    wallet
+      .spScan()
+      .then((added) => {
+        spError = null;
+        if (added) listeners.forEach((l) => l());
+      })
+      .catch((e) => {
+        spError = e instanceof Error ? e.message : String(e);
+      })
+      .finally(() => {
+        spScanning = false;
+      });
+  };
 
   const sync = () => {
     if (!syncing) {
@@ -31,6 +52,7 @@ export async function createOnchainBackend(uri: string): Promise<WalletBackend> 
         .sync()
         .then(() => {
           lastSync = new Date();
+          spScan();
         })
         .finally(() => {
           syncing = null;
@@ -131,6 +153,18 @@ export async function createOnchainBackend(uri: string): Promise<WalletBackend> 
       return wallet.receiveAddress(fresh);
     },
 
+    silentPayments: {
+      address: () => wallet.spAddress(),
+      status: () => {
+        const s = wallet.spStatus();
+        return s ? { ...s, tip: wallet.tip, scanning: spScanning, error: spError } : null;
+      },
+      rescanFrom: async (height: number) => {
+        await wallet.spRescanFrom(height);
+        spScan();
+      },
+    },
+
     async estimateFees(): Promise<FeeEstimate[]> {
       const r = await wallet.feeRates();
       return [
@@ -166,6 +200,7 @@ export async function createOnchainBackend(uri: string): Promise<WalletBackend> 
     },
 
     async subscribe(onChange) {
+      listeners.add(onChange);
       let stop: (() => void) | null = null;
       let alive = true;
       // Reconnect when the server goes away (another server is tried).
@@ -187,6 +222,7 @@ export async function createOnchainBackend(uri: string): Promise<WalletBackend> 
       await start();
       return () => {
         alive = false;
+        listeners.delete(onChange);
         stop?.();
       };
     },

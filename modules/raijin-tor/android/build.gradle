@@ -25,4 +25,6 @@ dependencies {
   implementation 'com.squareup.okhttp3:okhttp:4.9.2'
   implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2'
   implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+  // libsecp256k1 (ACINQ, as in Phoenix) for silent payments scanning.
+  implementation 'fr.acinq.secp256k1:secp256k1-kmp-jni-android:0.22.0'
 }

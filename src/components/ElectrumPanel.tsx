@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { Button, ErrorText, Input, Label, Mono, Panel } from '@/components/ui';
 import { errorMessage } from '@/lib/format';
 import { DEFAULT_SERVERS, getCustomServer, getOnlyCustom, parseServer, serverLabel, setCustomServer, setOnlyCustom } from '@/onchain/electrum';
+import { DEFAULT_SP_SERVER, getCustomSpServer, setCustomSpServer } from '@/onchain/spscan';
 import { useT } from '@/preferences/PreferencesContext';
 import { makeStyles } from '@/theme';
 import { useWallet } from '@/wallet/WalletContext';
@@ -68,6 +69,7 @@ export function ElectrumPanel() {
       ) : null}
       {only ? <Mono style={styles.hint}>{t('privacy.onlyOn')}</Mono> : null}
       <Mono style={styles.hint}>{`${t('electrum.fallbacks')}\n${DEFAULT_SERVERS.map(serverLabel).join('\n')}`}</Mono>
+      <SpServerField />
     </Panel>
   );
 }
@@ -77,3 +79,39 @@ const useStyles = makeStyles((colors) =>
     hint: { color: colors.textDim, fontSize: 12, lineHeight: 18 },
   }),
 );
+
+/** BlindBit Oracle server for silent payments (receive). */
+function SpServerField() {
+  const styles = useStyles();
+  const t = useT();
+  const [value, setValue] = useState('');
+  const [saved, setSaved] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    void getCustomSpServer().then((v) => {
+      setValue(v ?? '');
+      setSaved(v ?? '');
+    });
+  }, []);
+  const save = async (next: string | null) => {
+    setError(null);
+    try {
+      await setCustomSpServer(next);
+      const v = (await getCustomSpServer()) ?? '';
+      setSaved(v);
+      setValue(v);
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  };
+  return (
+    <>
+      <Label>{t('electrum.spServer')}</Label>
+      <Input value={value} onChangeText={setValue} placeholder={DEFAULT_SP_SERVER} autoCapitalize="none" autoCorrect={false} />
+      <ErrorText>{error}</ErrorText>
+      {value.trim() !== saved ? <Button label={t('common.save')} variant="secondary" onPress={() => save(value.trim() || null)} /> : null}
+      {saved ? <Button label={t('electrum.useDefault')} variant="ghost" onPress={() => save(null)} /> : null}
+      <Mono style={styles.hint}>{t('electrum.spServerHint', { server: DEFAULT_SP_SERVER })}</Mono>
+    </>
+  );
+}

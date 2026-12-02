@@ -41,6 +41,11 @@ class RaijinTorModule : Module() {
       NativeSockets.emit = null
     }
 
+    // Silent payments scanning (BIP352), see SilentPayments.kt.
+    AsyncFunction("spCandidates") Coroutine { scanPriv: String, spendPub: String, label: String?, tweaks: List<String> ->
+      withContext(Dispatchers.Default) { SilentPayments.candidates(scanPriv, spendPub, label, tweaks) }
+    }
+
     Function("getStatus") {
       statusMap(TorController.status)
     }

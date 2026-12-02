@@ -94,6 +94,26 @@ export type OnchainSendRequest = {
   payjoinUrl?: string;
 };
 
+export type SilentPaymentsStatus = {
+  /** First block scanned. */
+  birthday: number;
+  /** Highest block scanned so far. */
+  scanned: number;
+  tip: number;
+  /** Silent payment outputs found (spent or not). */
+  coins: number;
+  scanning: boolean;
+  error: string | null;
+};
+
+export type SilentPaymentsReceive = {
+  /** The static sp1… address. */
+  address(): string;
+  status(): SilentPaymentsStatus | null;
+  /** Scan again from a block (words that received silent payments elsewhere). */
+  rescanFrom(height: number): Promise<void>;
+};
+
 export type BackendInfo = {
   /** Shown in settings, e.g. "lnd // my node" or "nwc // alby". */
   label: string;
@@ -245,6 +265,8 @@ export interface WalletBackend {
   createInvoice(request: { amountSats?: bigint; description: string }): Promise<Invoice>;
   /** Only available when `info.onchainReceive` is true. */
   getOnchainAddress(fresh: boolean): Promise<string>;
+  /** BIP352 receiving: the app's own on-chain wallet only. */
+  readonly silentPayments?: SilentPaymentsReceive;
   /** Present on backends that control a node. */
   readonly channels?: ChannelFeatures;
   /** Node dashboard: status, routing fees, forwards. */

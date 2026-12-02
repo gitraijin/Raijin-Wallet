@@ -4,7 +4,9 @@ import { ActivityIndicator, View, StyleSheet } from 'react-native';
 import { InvoiceStatus } from '@/components/InvoiceStatus';
 import { QrBlock } from '@/components/QrBlock';
 import { Button, ErrorText, Header, Input, Label, Mono, Screen, Segmented } from '@/components/ui';
+import type { SilentPaymentsStatus } from '@/lightning/types';
 import { errorMessage } from '@/lib/format';
+import { DEFAULT_SP_SERVER, getSpServer } from '@/onchain/spscan';
 import { useT } from '@/preferences/PreferencesContext';
 import { useAmount } from '@/preferences/useAmount';
 import { makeStyles, space, useTheme } from '@/theme';
@@ -118,6 +120,85 @@ function LightningReceive() {
 }
 
 function OnchainReceive() {
+  const styles = useStyles();
+  const { backend } = useWallet();
+  const t = useT();
+  const [kind, setKind] = useState<'address' | 'sp'>('address');
+  if (!backend?.silentPayments) return <AddressReceive />;
+  return (
+    <View style={styles.block}>
+      <Segmented
+        options={[
+          { value: 'address', label: t('receive.kindAddress') },
+          { value: 'sp', label: t('receive.kindSp') },
+        ]}
+        value={kind}
+        onChange={setKind}
+      />
+      {kind === 'sp' ? <SilentPaymentReceive /> : <AddressReceive />}
+    </View>
+  );
+}
+
+function SilentPaymentReceive() {
+  const styles = useStyles();
+  const { backend } = useWallet();
+  const t = useT();
+  const sp = backend!.silentPayments!;
+  const [status, setStatus] = useState<SilentPaymentsStatus | null>(() => sp.status());
+  const [server, setServer] = useState(DEFAULT_SP_SERVER);
+  const [from, setFrom] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void getSpServer().then(setServer);
+    const timer = setInterval(() => setStatus(sp.status()), 1500);
+    return () => clearInterval(timer);
+  }, [sp]);
+
+  const address = sp.address();
+  const rescan = async () => {
+    setError(null);
+    const height = Number(from.trim());
+    if (!Number.isInteger(height) || height < 709632 || (status && height > status.tip)) {
+      setError(t('receive.spRescanInvalid'));
+      return;
+    }
+    try {
+      await sp.rescanFrom(height);
+      setFrom('');
+      setStatus(sp.status());
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  };
+
+  return (
+    <View style={styles.block}>
+      <Mono style={styles.hint}>{t('receive.spHint', { server: server.replace(/^https?:\/\//, '') })}</Mono>
+      <Label>{t('receive.spAddress')}</Label>
+      <QrBlock value={address.toUpperCase()} />
+      {status ? (
+        <Mono style={styles.hint}>
+          {status.error
+            ? t('receive.spError', { error: status.error })
+            : status.scanning && status.scanned < status.tip
+              ? t('receive.spScanning', { scanned: status.scanned, tip: status.tip })
+              : t('receive.spStatus', { scanned: status.scanned, birthday: status.birthday })}
+        </Mono>
+      ) : null}
+      <View style={styles.field}>
+        <Label>{t('receive.spRescan')}</Label>
+        <Input value={from} onChangeText={setFrom} keyboardType="number-pad" placeholder="709632" />
+        <Mono style={styles.hint}>{t('receive.spRescanHint')}</Mono>
+      </View>
+      <ErrorText>{error}</ErrorText>
+      {from.trim() ? <Button label={t('receive.spRescanStart')} variant="secondary" onPress={rescan} /> : null}
+    </View>
+  );
+}
+
+function AddressReceive() {
   const styles = useStyles();
   const { colors } = useTheme();
   const { backend } = useWallet();

@@ -53,6 +53,8 @@ declare class RaijinTorModule extends NativeModule<Events> {
   socketOpen(id: string, host: string, port: number, tls: boolean, viaTor: boolean, pin: string | null): Promise<string>;
   socketSend(id: string, line: string): boolean;
   socketClose(id: string): void;
+  /** BIP352 scan candidates (libsecp256k1): per tweak "plain" or "plain:labeled" 8-byte x prefixes, "" if invalid. */
+  spCandidates(scanPriv: string, spendPub: string, label: string | null, tweaks: string[]): Promise<string[]>;
 }
 
 /** Null where the native module is missing (iOS, web, Expo Go). */

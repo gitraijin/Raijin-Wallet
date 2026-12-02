@@ -256,3 +256,35 @@ export function spPrivateKey(spendPrivate: Uint8Array, tweak: bigint): Uint8Arra
   const h = d.toString(16).padStart(64, '0');
   return Uint8Array.from({ length: 32 }, (_, i) => parseInt(h.slice(2 * i, 2 * i + 2), 16));
 }
+
+/* ------------------------------------------------------------------ */
+/* Light-client scanning (BlindBit compute index)                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * For each tweak: the first 8 bytes (hex) of the x-only key of output k=0,
+ * and of the same with label `labelPoint` added (change, m=0). An index
+ * server lists the same 8-byte prefixes per transaction; a hit means the
+ * transaction is worth a full check with spScan.
+ */
+export function spCandidatePrefixes(
+  tweaks: Uint8Array[],
+  scanPrivate: Uint8Array,
+  spendPublic: Uint8Array,
+  labelPoint?: Uint8Array,
+): [string, string | null][] {
+  const b = scalar(scanPrivate);
+  const B = Point.fromBytes(spendPublic);
+  const L = labelPoint ? Point.fromBytes(labelPoint) : null;
+  const short = (P: Pt) => Array.from(P.toBytes(true).slice(1, 9), (x) => x.toString(16).padStart(2, '0')).join('');
+  return tweaks.map((t) => {
+    const ecdh = Point.fromBytes(t).multiply(b);
+    const P = outputKey(B, ecdh, 0).key;
+    return [short(P), L ? short(P.add(L)) : null];
+  });
+}
+
+/** BIP352 key paths for a wallet account (coin 0 mainnet, 1 test networks). */
+export function spKeyPaths(coin: number, account: number) {
+  return { scan: `m/352'/${coin}'/${account}'/1'/0`, spend: `m/352'/${coin}'/${account}'/0'/0` };
+}

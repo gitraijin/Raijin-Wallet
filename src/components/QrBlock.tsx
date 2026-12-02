@@ -85,15 +85,44 @@ export function QrBlock({ value, uri }: { value: string; uri?: string }) {
           </View>
         </View>
       </View>
-      <Mono style={[styles.raw, grouped && styles.grouped]} selectable>
-        {shown}
-      </Mono>
+      {grouped ? (
+        <GroupedAddress value={value} />
+      ) : (
+        <Mono style={styles.raw} selectable>
+          {shown}
+        </Mono>
+      )}
       <View style={styles.actions}>
         <RoundButton icon={copied ? 'check' : 'copy'} label={copied ? t('common.copied') : t('common.copy')} onPress={copy} />
         {/* Desktop: no system share sheet. */}
         {Platform.OS !== 'web' ? <RoundButton icon="share" label={t('qr.share')} onPress={share} /> : null}
       </View>
     </View>
+  );
+}
+
+/**
+ * The grouped address with the first two and last two groups marked: the
+ * parts to compare with what the other side shows.
+ */
+function GroupedAddress({ value }: { value: string }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const groups = value.match(/.{1,4}/g) ?? [value];
+  const n = groups.length;
+  return (
+    <Mono style={[styles.raw, styles.grouped]} selectable accessibilityLabel={value}>
+      {groups.map((g, i) => {
+        const mark = i < 2 || i >= n - 2;
+        const sep = i === n - 1 ? '' : (i + 1) % 6 === 0 ? '\n' : ' ';
+        return (
+          <Mono key={i} style={[styles.span, mark && [styles.mark, { color: colors.primary }]]}>
+            {g}
+            <Mono style={styles.span}>{sep}</Mono>
+          </Mono>
+        );
+      })}
+    </Mono>
   );
 }
 
@@ -131,6 +160,8 @@ const useStyles = makeStyles((colors) =>
       justifyContent: 'center',
     },
     raw: { fontSize: 11, color: colors.textDim, lineHeight: 16 },
+    span: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 24, color: colors.text, letterSpacing: 0.5 },
+    mark: { fontFamily: fonts.bold },
     grouped: {
       fontFamily: fonts.medium,
       fontSize: 15,

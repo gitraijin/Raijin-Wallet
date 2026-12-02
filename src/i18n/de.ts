@@ -211,6 +211,9 @@ export const de: Dict = {
   'detail.transferFee': 'überweisungsgebühr',
   'detail.maxFee': 'max. gebühr',
   'detail.feeRate': 'gebühr',
+  'detail.payjoinFee': 'payjoin, mehrgebühr bis',
+  'send.payjoinUsed': '> payjoin: der empfänger hat eine eigene münze beigesteuert.',
+  'send.payjoinFallback': '> payjoin ging nicht; die normale transaktion wurde gesendet.',
   'detail.validUntil': 'angebot gültig bis',
 
   'target.lightning': 'lightning-rechnung',

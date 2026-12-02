@@ -213,6 +213,9 @@ export const en = {
   'detail.transferFee': 'transfer fee',
   'detail.maxFee': 'max fee',
   'detail.feeRate': 'fee rate',
+  'detail.payjoinFee': 'payjoin, extra fee up to',
+  'send.payjoinUsed': '> payjoin: the recipient added a coin of its own.',
+  'send.payjoinFallback': '> payjoin was not possible; the normal transaction was sent.',
   'detail.validUntil': 'quote valid until',
 
   'target.lightning': 'lightning invoice',

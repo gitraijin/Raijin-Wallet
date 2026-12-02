@@ -14,6 +14,7 @@ import { hex } from '@scure/base';
 import * as SecureStore from '@/lib/secure-store';
 
 import { connectAny, type ElectrumClient, scriptHash } from './electrum';
+import { checkProposal, checkSigned, fetchProposal, P2WPKH_INPUT_VSIZE } from './payjoin';
 
 const GAP = 20;
 let NET = btc.NETWORK;
@@ -324,7 +325,57 @@ export class OnchainWallet {
     const outputs = selected.outputs.map((o) => ({ address: (o as { address?: string }).address, amount: Number(o.amount) }));
     const sent = outputs.filter((o) => o.address === opts.to).reduce((s, o) => s + o.amount, 0);
     const changeOut = sweep ? 0 : outputs.filter((o) => o.address === change.address).reduce((s, o) => s + o.amount, 0);
-    return { hex: tx.hex, txid: tx.id, fee: Number(selected.fee), amount: sent, change: changeOut, vsize: tx.vsize };
+    let changeIndex: number | undefined;
+    for (let i = 0; i < tx.outputsLength; i++) {
+      if (!sweep && hex.encode(tx.getOutput(i).script!) === hex.encode(change.script)) changeIndex = i;
+    }
+    return {
+      hex: tx.hex,
+      txid: tx.id,
+      fee: Number(selected.fee),
+      amount: sent,
+      change: changeOut,
+      vsize: tx.vsize,
+      tx,
+      changeIndex,
+      paymentScript: btc.OutScript.encode(btc.Address(NET).decode(opts.to)),
+      feeRate: Number(selected.fee) / tx.vsize,
+    };
+  }
+
+  /** What a payjoin may take from our change: one P2WPKH input at the original rate. */
+  static payjoinMaxContribution(draft: ReturnType<OnchainWallet['build']>): number {
+    if (draft.changeIndex === undefined) return 0;
+    const max = Math.ceil(draft.feeRate * P2WPKH_INPUT_VSIZE);
+    // Never so much that the change would become dust.
+    return Math.max(0, Math.min(max, draft.change - DUST));
+  }
+
+  /**
+   * BIP78: sends the signed draft to the recipient's payjoin endpoint, checks
+   * and signs the proposal. Returns the transaction to broadcast; throws when
+   * the payjoin is not possible (then broadcast the draft itself).
+   */
+  async payjoin(draft: ReturnType<OnchainWallet['build']>, url: string): Promise<{ hex: string; txid: string; fee: number }> {
+    const req = {
+      original: draft.tx,
+      feeOutputIndex: draft.changeIndex,
+      maxFeeContribution: BigInt(OnchainWallet.payjoinMaxContribution(draft)),
+      // Rounded down to 0.1, so our own vsize estimate cannot make us refuse.
+      minFeeRate: Math.floor(draft.feeRate * 10) / 10,
+    };
+    const proposal = await fetchProposal(url, req);
+    const isOwn = (script: Uint8Array) => this.addrs.has(scriptHash(script));
+    const check = checkProposal(draft.tx, proposal, req, isOwn, draft.paymentScript);
+    for (const i of check.ourInputs) {
+      const info = this.addrs.get(scriptHash(proposal.getInput(i).witnessUtxo!.script));
+      if (!info) throw new Error('unknown input');
+      proposal.signIdx(this.privateKey(info), i);
+      proposal.finalizeIdx(i);
+    }
+    if (!proposal.isFinal) throw new Error('payjoin: proposal not complete');
+    checkSigned(draft.tx, proposal, check, req.minFeeRate);
+    return { hex: proposal.hex, txid: proposal.id, fee: Number(proposal.fee) };
   }
 
   async broadcast(rawHex: string): Promise<string> {

@@ -10,6 +10,7 @@ import { parsePaymentInput } from '@/lib/bitcoin';
 import type { FeeEstimate, OnchainSendRequest, SendQuote, Utxo, WalletBackend, WalletPayment, WalletSnapshot } from '@/lightning/types';
 
 import { loadSeed, parseOnchainUri, stateKey } from './keys';
+import { payjoinEndpointOk } from './payjoin';
 import { OnchainWallet } from './wallet';
 
 export const ONCHAIN_URI = 'raijin-onchain://bip84';
@@ -37,18 +38,40 @@ export async function createOnchainBackend(uri: string): Promise<WalletBackend> 
     return syncing;
   };
 
-  const quote = (destination: string, draft: ReturnType<OnchainWallet['build']>, rate: number): SendQuote => ({
-    kind: 'onchain',
-    destination,
-    amountSats: BigInt(draft.amount),
-    feeSats: BigInt(draft.fee),
-    details: [{ key: 'feeRate', text: `${rate} sat/vB` }],
-    confirm: async () => {
-      const txid = await wallet.broadcast(draft.hex);
-      void sync().catch(() => {});
-      return { state: 'pending', txid };
-    },
-  });
+  const quote = (
+    destination: string,
+    draft: ReturnType<OnchainWallet['build']>,
+    rate: number,
+    payjoinUrl: string | undefined,
+  ): SendQuote => {
+    const pj = payjoinUrl && payjoinEndpointOk(payjoinUrl) ? payjoinUrl : undefined;
+    const details: SendQuote['details'] = [{ key: 'feeRate', text: `${rate} sat/vB` }];
+    if (pj) details.push({ key: 'payjoinFee', sats: BigInt(OnchainWallet.payjoinMaxContribution(draft)) });
+    return {
+      kind: 'onchain',
+      destination,
+      amountSats: BigInt(draft.amount),
+      feeSats: BigInt(draft.fee),
+      details,
+      confirm: async () => {
+        let payjoin: 'used' | 'fallback' | undefined;
+        let txid: string | undefined;
+        if (pj) {
+          try {
+            const joined = await wallet.payjoin(draft, pj);
+            txid = await wallet.broadcast(joined.hex);
+            payjoin = 'used';
+          } catch {
+            // BIP78: whatever went wrong, the original transaction goes out.
+            payjoin = 'fallback';
+          }
+        }
+        if (!txid) txid = await wallet.broadcast(draft.hex);
+        void sync().catch(() => {});
+        return { state: 'pending', txid, payjoin };
+      },
+    };
+  };
 
   const prepareOnchainSend = async (req: OnchainSendRequest): Promise<SendQuote> => {
     await sync();
@@ -58,7 +81,7 @@ export async function createOnchainBackend(uri: string): Promise<WalletBackend> 
       feeRate: req.satPerVbyte,
       outpoints: req.outpoints,
     });
-    return quote(req.address, draft, req.satPerVbyte);
+    return quote(req.address, draft, req.satPerVbyte, req.payjoinUrl);
   };
 
   return {
@@ -123,6 +146,7 @@ export async function createOnchainBackend(uri: string): Promise<WalletBackend> 
         amountSats: request.amountSats ?? input.amountSats,
         sendAll: false,
         satPerVbyte: rates.medium,
+        payjoinUrl: input.payjoin,
       });
     },
 

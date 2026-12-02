@@ -16,6 +16,8 @@ export type PaymentInput =
       label?: string;
       /** BIP21 unified QR: a lightning invoice for the same payment. */
       lightning?: string;
+      /** BIP78 payjoin endpoint (pj=). */
+      payjoin?: string;
     }
   /** LNURL (pay or withdraw) or Lightning address; resolved on the LNURL screen. */
   | { type: 'lnurl'; value: string }
@@ -79,6 +81,7 @@ export function parsePaymentInput(raw: string): PaymentInput {
       amountSats: amount ? parseUnits(amount, 8) : undefined,
       label: params.get('label') || params.get('message') || undefined,
       lightning: lightning && isLightningInvoice(lightning) ? lightning : undefined,
+      payjoin: params.get('pj') || undefined,
     };
   }
 

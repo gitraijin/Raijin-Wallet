@@ -211,6 +211,9 @@ export const fr: Dict = {
   'detail.transferFee': 'frais de transfert',
   'detail.maxFee': 'frais max.',
   'detail.feeRate': 'frais',
+  'detail.payjoinFee': 'payjoin, frais en plus jusqu\'à',
+  'send.payjoinUsed': '> payjoin : le destinataire a ajouté une pièce à lui.',
+  'send.payjoinFallback': '> payjoin impossible ; la transaction normale a été envoyée.',
   'detail.validUntil': 'offre valable jusqu’à',
 
   'target.lightning': 'facture lightning',

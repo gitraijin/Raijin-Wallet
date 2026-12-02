@@ -54,12 +54,14 @@ export type QuoteKind = 'lightning' | 'onchain';
 /** Extra confirm-screen row; amounts in sats are formatted in the user's unit. */
 export type QuoteDetail =
   | { key: 'network' | 'validUntil' | 'feeRate'; text: string }
-  | { key: 'transferFee' | 'maxFee' | 'estimatedOut'; sats: bigint };
+  | { key: 'transferFee' | 'maxFee' | 'estimatedOut' | 'payjoinFee'; sats: bigint };
 
 export type SendResult = {
   state: PaymentState;
   /** On-chain transaction id, for on-chain sends. */
   txid?: string;
+  /** BIP78: 'used' when the recipient joined, 'fallback' when the plain transaction went out. */
+  payjoin?: 'used' | 'fallback';
 };
 
 /** A reviewed payment. `confirm()` actually sends it. */
@@ -88,6 +90,8 @@ export type OnchainSendRequest = {
   sendAll: boolean;
   satPerVbyte: number;
   label?: string;
+  /** BIP78 endpoint from the payment link's pj= parameter. */
+  payjoinUrl?: string;
 };
 
 export type BackendInfo = {

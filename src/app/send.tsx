@@ -158,6 +158,7 @@ export default function Send() {
             satPerVbyte: feeRate,
             label: onchain.label,
             outpoints: coins.length ? coins : undefined,
+            payjoinUrl: onchain.payjoin,
           }),
         );
       } else {
@@ -211,6 +212,9 @@ export default function Send() {
               v={truncateMiddle(result.txid, 10)}
               onPress={() => void Clipboard.setStringAsync(result.txid!)}
             />
+          ) : null}
+          {result.payjoin ? (
+            <Mono style={styles.hint}>{t(result.payjoin === 'used' ? 'send.payjoinUsed' : 'send.payjoinFallback')}</Mono>
           ) : null}
         </View>
         <Button label={t('common.done')} onPress={() => router.back()} />

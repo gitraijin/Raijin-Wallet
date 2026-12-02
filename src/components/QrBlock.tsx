@@ -81,7 +81,7 @@ export function QrBlock({ value, uri }: { value: string; uri?: string }) {
     <View style={styles.wrap}>
       <View style={[styles.frame, { borderColor: colors.primary }]}>
         <View style={styles.card}>
-          <QrCode value={uri ?? value} size={SIZE} style={qrStyle} color={QR_DARK} background={QR_LIGHT} clearCenter={0.2} />
+          <QrCode value={uri ?? value} size={SIZE} style={qrStyle} color={QR_DARK} background={QR_LIGHT} clearCenter={(LOGO + 10) / SIZE} />
           <View style={styles.logo} pointerEvents="none">
             <CenterLogo value={value} uri={uri} />
           </View>

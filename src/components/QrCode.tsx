@@ -24,7 +24,7 @@ export function QrCode({
   style: QrStyle;
   color: string;
   background: string;
-  /** Fraction of the width kept free in the middle for a logo (0–0.3). */
+  /** Diameter of the round area kept free for a logo, as a fraction of the width (0–0.3). */
   clearCenter?: number;
 }) {
   const { n, modules, finders } = useMemo(() => {
@@ -39,7 +39,8 @@ export function QrCode({
     for (let y = 0; y < count; y++) {
       for (let x = 0; x < count; x++) {
         if (!data[y * count + x] || inFinder(x, y)) continue;
-        if (free > 0 && Math.abs(x + 0.5 - c) < free && Math.abs(y + 0.5 - c) < free) continue;
+        // Round cut-out for the logo: drop modules whose centre lies in the circle.
+        if (free > 0 && (x + 0.5 - c) ** 2 + (y + 0.5 - c) ** 2 < free * free) continue;
         cells.push([x, y]);
       }
     }

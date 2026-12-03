@@ -11,6 +11,7 @@ import { ProgressBar } from '@/motion/ProgressBar';
 import { desktop } from '@/lib/desktop';
 import { backgroundChecksAvailable, ensureNotificationPermission } from '@/notify';
 import { ThemePicker } from '@/components/ThemePicker';
+import { WordmarkPicker } from '@/components/WordmarkPicker';
 import { Button, Chips, Header, Label, Mono, Panel, Screen, Segmented } from '@/components/ui';
 import { type Lang, LANGUAGES } from '@/i18n';
 import { formatTimestamp } from '@/lib/format';
@@ -143,6 +144,7 @@ export default function Settings() {
       <Panel label={t('settings.theme')} collapsible defaultOpen={false}>
         <ThemePicker />
         <AppIconPicker />
+        <WordmarkPicker />
       </Panel>
 
       <MotionPanel />
@@ -313,6 +315,16 @@ function MotionPanel() {
         onPress={() => prefs.update({ shakeToHide: !prefs.shakeToHide })}
       />
       <Mono style={styles.dim}>{t('shake.hint')}</Mono>
+      <Label>{t('hide.mode')}</Label>
+      <Segmented
+        options={[
+          { value: 'mask', label: t('hide.mask') },
+          { value: 'calculator', label: t('hide.calculator') },
+        ]}
+        value={prefs.hideMode}
+        onChange={(hideMode) => prefs.update({ hideMode })}
+      />
+      <Mono style={styles.dim}>{prefs.hideMode === 'calculator' ? t('hide.calculatorHint') : t('hide.maskHint')}</Mono>
       <Info k={t('notify.setting')} v={prefs.notifications ? t('common.on') : t('common.off')} />
       <Mono style={styles.dim}>{backgroundChecksAvailable ? t('notify.hint') : t('notify.hintDesktop')}</Mono>
       {note ? <Mono style={styles.dim}>{`> ${note}`}</Mono> : null}

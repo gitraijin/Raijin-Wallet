@@ -46,7 +46,7 @@ export function Screen({ children, scroll = false }: { children: ReactNode; scro
 /** Header: terminal style "< RAIJIN://SEND", Fujin style "‹ [oni] Send". */
 export function Header({ title, back = true }: { title: string; back?: boolean }) {
   const styles = useStyles();
-  const { colors, uiStyle } = useTheme();
+  const { colors, uiStyle, mark } = useTheme();
   const t = useT();
   const fujin = isPlain(uiStyle);
   return (
@@ -58,7 +58,7 @@ export function Header({ title, back = true }: { title: string; back?: boolean }
       ) : null}
       {fujin ? (
         <>
-          <BrandMark size={30} />
+          <BrandMark size={30} color={mark} />
           <Mono style={styles.headerTitleFujin} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
             {title}
           </Mono>

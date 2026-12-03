@@ -9,8 +9,8 @@ import { useAvatar } from './store';
 /** The user's picture (round, GIFs animate) or the Raijin mark. */
 export function Avatar({ size }: { size: number }) {
   const uri = useAvatar();
-  const { colors } = useTheme();
-  if (!uri) return <BrandMark size={size} />;
+  const { colors, mark } = useTheme();
+  if (!uri) return <BrandMark size={size} color={mark} />;
   return (
     <View
       style={{

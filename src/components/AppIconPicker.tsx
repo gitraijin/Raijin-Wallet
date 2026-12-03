@@ -17,6 +17,8 @@ const ICONS: { theme: ThemeName | null; name: string | null; source: number }[] 
   { theme: 'oled', name: 'Oled', source: require('@/assets/images/app-icons/oled.png') },
   { theme: 'light', name: 'Light', source: require('@/assets/images/app-icons/light.png') },
   { theme: 'paper', name: 'Paper', source: require('@/assets/images/app-icons/paper.png') },
+  { theme: 'mono', name: 'Mono', source: require('@/assets/images/app-icons/mono.png') },
+  { theme: 'monoLight', name: 'MonoLight', source: require('@/assets/images/app-icons/mono-light.png') },
 ];
 
 /** Alternate launcher icons (Android/iOS). The default icon belongs to the Nostr theme. */

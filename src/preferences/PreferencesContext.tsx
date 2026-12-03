@@ -23,6 +23,14 @@ export const FIAT_CURRENCIES = ['USD', 'EUR', 'GBP', 'CHF', 'CAD', 'AUD', 'JPY',
 export const MEMPOOL_CURRENCIES: readonly string[] = ['USD', 'EUR', 'GBP', 'CHF', 'CAD', 'AUD', 'JPY'];
 export type FiatCurrency = (typeof FIAT_CURRENCIES)[number];
 
+/** How the name top left on the home screen moves between its words. */
+export type WordmarkEffect = 'decode' | 'typewriter' | 'glitch' | 'static';
+export const WORDMARK_EFFECTS: WordmarkEffect[] = ['decode', 'typewriter', 'glitch', 'static'];
+/** Longest word for the name top left. */
+export const WORDMARK_MAX = 12;
+
+const cleanWord = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, '').slice(0, WORDMARK_MAX) : '');
+
 export type Preferences = {
   language: Lang | 'auto';
   unit: BitcoinUnit;
@@ -39,6 +47,11 @@ export type Preferences = {
   haptics: boolean;
   /** Shaking the phone hides/shows amounts, like the eye button. */
   shakeToHide: boolean;
+  /** Hiding (eye or shake) masks the amounts, or covers the wallet with a calculator. */
+  hideMode: 'mask' | 'calculator';
+  /** Own name top left on the home screen: two words; both empty = RAIJIN · BITCOIN · WALLET. */
+  wordmark: [string, string];
+  wordmarkEffect: WordmarkEffect;
   /** Shape of QR code modules (new installs: dots). */
   qrStyle: 'square' | 'rounded' | 'dots';
   /** System notification when a payment arrives. */
@@ -79,6 +92,11 @@ function sanitize(raw: unknown, fallback: Preferences): Preferences {
     scanlines: typeof v.scanlines === 'boolean' ? v.scanlines : fallback.scanlines,
     haptics: typeof v.haptics === 'boolean' ? v.haptics : fallback.haptics,
     shakeToHide: typeof v.shakeToHide === 'boolean' ? v.shakeToHide : fallback.shakeToHide,
+    hideMode: v.hideMode === 'mask' || v.hideMode === 'calculator' ? v.hideMode : fallback.hideMode,
+    wordmark: Array.isArray(v.wordmark) ? [cleanWord(v.wordmark[0]), cleanWord(v.wordmark[1])] : fallback.wordmark,
+    wordmarkEffect: WORDMARK_EFFECTS.includes(v.wordmarkEffect as WordmarkEffect)
+      ? (v.wordmarkEffect as WordmarkEffect)
+      : fallback.wordmarkEffect,
     qrStyle: v.qrStyle === 'square' || v.qrStyle === 'rounded' || v.qrStyle === 'dots' ? v.qrStyle : fallback.qrStyle,
     notifications: typeof v.notifications === 'boolean' ? v.notifications : fallback.notifications,
     screenProtection: typeof v.screenProtection === 'boolean' ? v.screenProtection : fallback.screenProtection,
@@ -105,6 +123,9 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       scanlines: false,
       haptics: true,
       shakeToHide: true,
+      hideMode: 'mask',
+      wordmark: ['', ''],
+      wordmarkEffect: 'decode',
       qrStyle: 'dots',
       notifications: true,
       screenProtection: true,
@@ -126,7 +147,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const update = useCallback((patch: Partial<Preferences>) => {
     setPrefs((current) => {
       if (!current) return current;
-      const next = { ...current, ...patch };
+      const next = sanitize({ ...current, ...patch }, current);
       setTorForAll(next.torAll);
       SecureStore.setItemAsync(PREFS_KEY, JSON.stringify(next)).catch(() => {});
       return next;
@@ -145,6 +166,9 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       scanlines: false,
       haptics: true,
       shakeToHide: true,
+      hideMode: 'mask',
+      wordmark: ['', ''],
+      wordmarkEffect: 'decode',
       qrStyle: 'dots',
       notifications: true,
       screenProtection: true,

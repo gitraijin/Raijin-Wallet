@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { PanResponder, Pressable, RefreshControl, ScrollView, View, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedWordmark, Cursor } from '@/components/brand';
+import { AnimatedWordmark, Cursor, wordmarkWords } from '@/components/brand';
 import { Avatar } from '@/avatar/Avatar';
 import { useAvatar } from '@/avatar/store';
 import { SideMenu } from '@/components/SideMenu';
@@ -38,7 +38,7 @@ export default function Home() {
   );
   const { status, balanceSats, breakdown, payments, lastSyncedAt, refresh, backend, activeNode, nodes } =
     useWallet();
-  const { t, unit, hidden, update, torAll } = usePreferences();
+  const { t, unit, hidden, update, torAll, wordmark, wordmarkEffect } = usePreferences();
   const amount = useAmount();
   const tor = useTorStatus();
   const cashu = useCashu();
@@ -70,7 +70,7 @@ export default function Home() {
             accessibilityRole="button"
             accessibilityLabel={t('menu.open')}>
             <Avatar size={avatar ? 34 : 28} />
-            <AnimatedWordmark style={styles.brand} />
+            <AnimatedWordmark style={styles.brand} words={wordmarkWords(wordmark)} effect={wordmarkEffect} />
           </Pressable>
           <View style={styles.topRight}>
             {/* Only when this connection really uses Tor; Tor itself may still run for an earlier one. */}
@@ -215,11 +215,12 @@ const useStyles = makeStyles((colors) =>
       justifyContent: 'space-between',
       alignItems: 'center',
     },
-    brandRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    brandRow: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, marginRight: space.sm },
     brand: {
       fontFamily: fonts.bold,
       fontSize: 18,
       letterSpacing: 4,
+      flexShrink: 1,
       color: colors.primary,
     },
     topRight: { flexDirection: 'row', alignItems: 'center', gap: space.md },

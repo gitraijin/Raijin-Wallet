@@ -27,6 +27,8 @@ export type ThemeColors = {
 
 export type ThemeName =
   | 'nostr'
+  | 'mono'
+  | 'monoLight'
   | 'terminal'
   | 'matrix'
   | 'amber'
@@ -41,6 +43,8 @@ export type Theme = {
   label: string;
   dark: boolean;
   colors: ThemeColors;
+  /** Color of the Raijin mark in the app; default Bitcoin orange (brand.mark). */
+  mark?: string;
 };
 
 export const themes: Record<ThemeName, Theme> = {
@@ -60,6 +64,48 @@ export const themes: Record<ThemeName, Theme> = {
       accent: '#F7931A',
       danger: '#FF3B6B',
       success: '#3DFF8B',
+      onPrimary: '#FFFFFF',
+    },
+  },
+  // Black and white; color only where it carries meaning: Bitcoin/Lightning
+  // (accent), incoming (success) and errors (danger).
+  mono: {
+    name: 'mono',
+    label: 'Mono',
+    dark: true,
+    mark: '#FFFFFF',
+    colors: {
+      bg: '#000000',
+      surface: '#121212',
+      border: '#262626',
+      borderStrong: '#404040',
+      text: '#FFFFFF',
+      textDim: '#A3A3A3',
+      textFaint: '#5C5C5C',
+      primary: '#FFFFFF',
+      accent: '#F7931A',
+      danger: '#FF453A',
+      success: '#32D74B',
+      onPrimary: '#000000',
+    },
+  },
+  monoLight: {
+    name: 'monoLight',
+    label: 'Mono Light',
+    dark: false,
+    mark: '#000000',
+    colors: {
+      bg: '#FFFFFF',
+      surface: '#F2F2F2',
+      border: '#E0E0E0',
+      borderStrong: '#BDBDBD',
+      text: '#000000',
+      textDim: '#5C5C5C',
+      textFaint: '#9E9E9E',
+      primary: '#000000',
+      accent: '#D96F00',
+      danger: '#D70015',
+      success: '#1B8A3A',
       onPrimary: '#FFFFFF',
     },
   },
@@ -222,12 +268,14 @@ export const DEFAULT_THEME: ThemeName = 'nostr';
 /** Order in the theme picker: dark themes first. */
 export const THEME_ORDER: ThemeName[] = [
   'nostr',
+  'mono',
   'terminal',
   'matrix',
   'amber',
   'cyberpunk',
   'bitcoin',
   'oled',
+  'monoLight',
   'light',
   'paper',
 ];
@@ -242,6 +290,17 @@ export const ACCENT_COLORS = [
   '#FFB000',
   '#3D8BFF',
   '#FF3B3B',
+  '#FFFFFF',
+  '#000000',
+  '#8E8E93',
+  '#FFD60A',
+  '#30D158',
+  '#00C7BE',
+  '#64D2FF',
+  '#5E5CE6',
+  '#BF5AF2',
+  '#FF6482',
+  '#A2845E',
 ] as const;
 
 /** Black or white text, whichever reads better on `hex`. */

@@ -27,6 +27,7 @@ import { PaymentToast } from '@/motion/PaymentToast';
 import { NotificationBridge } from '@/notify/NotificationBridge';
 import { WidgetBridge } from '@/widget/WidgetBridge';
 import { PrivacyGuard } from '@/security/PrivacyGuard';
+import { CalculatorOverlay } from '@/security/CalculatorOverlay';
 import { ShakeBridge } from '@/security/ShakeBridge';
 import { Scanlines } from '@/motion/Scanlines';
 import { PreferencesProvider, usePreferences } from '@/preferences/PreferencesContext';
@@ -96,6 +97,7 @@ function App() {
         <ShakeBridge />
         <PaymentToast />
         <Scanlines />
+        <CalculatorOverlay />
         <LockOverlay />
         </CashuProvider>
       </PriceProvider>

@@ -172,6 +172,9 @@ THEME_ICONS = {
     "oled": ("#000000", "#F7931A", "#9B4DFF"),
     "light": ("#F5F6FA", "#D9730B", "#0087A0"),
     "paper": ("#F4EFE6", "#7A3FD1", "#C2680A"),
+    # Black and white (themes mono and monoLight).
+    "mono": ("#000000", "#FFFFFF", "#FFFFFF"),
+    "mono-light": ("#FFFFFF", "#000000", "#000000"),
 }
 
 

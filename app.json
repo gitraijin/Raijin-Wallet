@@ -2,7 +2,7 @@
   "expo": {
     "name": "Raijin Wallet",
     "slug": "raijin",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "raijin",
@@ -80,7 +80,7 @@
           ]
         }
       ],
-      "versionCode": 10
+      "versionCode": 11
     },
     "web": {
       "output": "single",
@@ -207,6 +207,22 @@
             "android": {
               "foregroundImage": "./assets/images/app-icons/paper-foreground.png",
               "backgroundColor": "#F4EFE6"
+            }
+          },
+          {
+            "name": "Mono",
+            "ios": "./assets/images/app-icons/mono.png",
+            "android": {
+              "foregroundImage": "./assets/images/app-icons/mono-foreground.png",
+              "backgroundColor": "#000000"
+            }
+          },
+          {
+            "name": "MonoLight",
+            "ios": "./assets/images/app-icons/mono-light.png",
+            "android": {
+              "foregroundImage": "./assets/images/app-icons/mono-light-foreground.png",
+              "backgroundColor": "#FFFFFF"
             }
           }
         ]

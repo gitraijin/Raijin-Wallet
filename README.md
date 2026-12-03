@@ -25,8 +25,8 @@ Download: [raijinhub.com/download](https://raijinhub.com/download/) (Android, Wi
 - Transaction history with search, notes, contacts and CSV export
 - App lock with 6-digit PIN (shuffled keypad), optional biometrics, payment PIN limit and a duress PIN that opens a decoy wallet
 - Encrypted backup and restore
-- Amounts in sats or BTC with fiat value in many currencies, balance hiding (also by shaking the phone)
-- Three UI styles (Kumo, the default, Fujin and terminal) with many themes, an own picture instead of the logo, side menu
+- Amounts in sats or BTC with fiat value in many currencies, balance hiding (also by shaking the phone), optionally behind a working calculator
+- Three UI styles (Kumo, the default, Fujin and terminal) with many themes (including black and white Mono themes and matching app icons), 19 accent colors, an own picture instead of the logo, an own two-word name with effects, side menu
 - QR codes with Bitcoin/Lightning logo or your picture in three styles (dots, rounded, classic)
 - Android home screen widget and payment links
 - Desktop app for Windows, macOS and Linux

@@ -195,7 +195,7 @@ const useStyles = makeStyles((colors) =>
     miniButton: { flex: 1, height: 10, borderWidth: 1 },
     name: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 1 },
     accents: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-    accent: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
+    accent: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.borderStrong },
     accentDefault: { borderColor: colors.borderStrong },
     accentDefaultText: { fontFamily: fonts.bold, color: colors.textDim },
     accentSelected: { borderColor: colors.text },

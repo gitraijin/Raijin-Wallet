@@ -38,7 +38,7 @@ export default function Home() {
   );
   const { status, balanceSats, breakdown, payments, lastSyncedAt, refresh, backend, activeNode, nodes } =
     useWallet();
-  const { t, unit, hidden, update, torAll, wordmark, wordmarkEffect } = usePreferences();
+  const { t, unit, hidden, update, torAll, wordmark, wordmarkEffect, calculator } = usePreferences();
   const amount = useAmount();
   const tor = useTorStatus();
   const cashu = useCashu();
@@ -118,16 +118,33 @@ export default function Home() {
               )}
             </Pressable>
           }>
-          <Pressable
-            // btc → sat (12 345) → sat with dots (12.345) → btc
-            onPress={() => update({ unit: unit === 'btc' ? 'sat' : unit === 'sat' ? 'satDot' : 'btc' })}
-            accessibilityLabel={t('home.switchUnit')}
-            style={styles.balanceRow}>
-            <Mono style={styles.balance} adjustsFontSizeToFit numberOfLines={1}>
-              {hidden ? MASK : amount.value(balanceSats)}
-            </Mono>
-            <Mono style={styles.unit}>{amount.unitLabel}</Mono>
-          </Pressable>
+          <View>
+            <Pressable
+              // btc → sat (12 345) → sat with dots (12.345) → btc
+              onPress={() => update({ unit: unit === 'btc' ? 'sat' : unit === 'sat' ? 'satDot' : 'btc' })}
+              accessibilityLabel={t('home.switchUnit')}
+              style={[styles.balanceRow, calculator && styles.balanceRowCalc]}>
+              <Mono style={styles.balance} adjustsFontSizeToFit numberOfLines={1}>
+                {hidden ? MASK : amount.value(balanceSats)}
+              </Mono>
+              <Mono style={styles.unit}>{amount.unitLabel}</Mono>
+            </Pressable>
+            {calculator ? (
+              // Under the eye: opens the calculator disguise.
+              <Pressable
+                onPress={() => update({ calculatorOpen: true })}
+                style={styles.calcButton}
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel={t('hide.open')}>
+                {fujin ? (
+                  <StyleIcon name="calculator" color={colors.textDim} size={22} />
+                ) : (
+                  <Mono style={styles.eye}>[ ± ]</Mono>
+                )}
+              </Pressable>
+            ) : null}
+          </View>
           {fiat ? <Mono style={styles.fiat}>{hidden ? MASK : fiat}</Mono> : null}
           {breakdown ? (
             <View style={styles.split}>
@@ -254,6 +271,9 @@ const useStyles = makeStyles((colors) =>
     split: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: 2 },
     splitText: { color: colors.textDim, fontSize: 12 },
     eye: { fontFamily: fonts.bold, fontSize: 12, color: colors.textDim },
+    // Calculator button right of the balance, under the eye.
+    calcButton: { position: 'absolute', top: 0, right: 0, bottom: 0, justifyContent: 'center' },
+    balanceRowCalc: { paddingRight: 40 },
 
     actions: { flexDirection: 'row', gap: space.md },
     action: { flex: 1 },

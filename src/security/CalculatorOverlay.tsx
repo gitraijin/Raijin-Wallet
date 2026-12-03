@@ -77,14 +77,14 @@ const ROWS = [
 ];
 
 /**
- * Privacy option: when amounts are hidden (eye or shake) and the hide mode is
- * "calculator", a working calculator covers the whole wallet. Shaking again
- * or holding "=" brings the wallet back.
+ * Privacy option: with the calculator turned on, the calculator button under
+ * the eye or a shake covers the whole wallet with a working calculator.
+ * Shaking again or holding "=" brings the wallet back.
  */
 export function CalculatorOverlay() {
-  const { hidden, hideMode } = usePreferences();
+  const { calculator, calculatorOpen } = usePreferences();
   // Mounted only while shown, so it starts at 0 every time.
-  return hidden && hideMode === 'calculator' ? <Calculator /> : null;
+  return calculator && calculatorOpen ? <Calculator /> : null;
 }
 
 function Calculator() {
@@ -126,7 +126,7 @@ function Calculator() {
                     key === '='
                       ? () => {
                           haptic('heavy');
-                          update({ hidden: false });
+                          update({ calculatorOpen: false });
                         }
                       : undefined
                   }

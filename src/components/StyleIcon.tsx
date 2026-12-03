@@ -42,6 +42,12 @@ const ICONS = {
       <Path d="M4 20 L20 4" stroke={c} />
     </>
   ),
+  calculator: (c: string) => (
+    <>
+      <Path d="M6 3 H18 V21 H6 Z" stroke={c} />
+      <Path d="M9 7 H15 M9 12 H9.01 M12 12 H12.01 M15 12 H15.01 M9 16 H9.01 M12 16 H12.01 M15 16 H15.01" stroke={c} />
+    </>
+  ),
 } as const;
 
 export function StyleIcon({ name, color, size = 24 }: { name: keyof typeof ICONS; color: string; size?: number }) {

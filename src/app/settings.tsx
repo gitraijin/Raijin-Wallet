@@ -315,16 +315,13 @@ function MotionPanel() {
         onPress={() => prefs.update({ shakeToHide: !prefs.shakeToHide })}
       />
       <Mono style={styles.dim}>{t('shake.hint')}</Mono>
-      <Label>{t('hide.mode')}</Label>
-      <Segmented
-        options={[
-          { value: 'mask', label: t('hide.mask') },
-          { value: 'calculator', label: t('hide.calculator') },
-        ]}
-        value={prefs.hideMode}
-        onChange={(hideMode) => prefs.update({ hideMode })}
+      <Info k={t('hide.calculator')} v={prefs.calculator ? t('common.on') : t('common.off')} />
+      <Button
+        label={prefs.calculator ? t('hide.calculatorOff') : t('hide.calculatorOn')}
+        variant="ghost"
+        onPress={() => prefs.update({ calculator: !prefs.calculator, calculatorOpen: false })}
       />
-      <Mono style={styles.dim}>{prefs.hideMode === 'calculator' ? t('hide.calculatorHint') : t('hide.maskHint')}</Mono>
+      <Mono style={styles.dim}>{t('hide.calculatorHint')}</Mono>
       <Info k={t('notify.setting')} v={prefs.notifications ? t('common.on') : t('common.off')} />
       <Mono style={styles.dim}>{backgroundChecksAvailable ? t('notify.hint') : t('notify.hintDesktop')}</Mono>
       {note ? <Mono style={styles.dim}>{`> ${note}`}</Mono> : null}

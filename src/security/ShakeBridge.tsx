@@ -12,15 +12,18 @@ const COOLDOWN_MS = 1500;
 
 /**
  * Shake the phone to hide (or show) amounts, like the eye button on the
- * home screen. Listens only while the app is in the foreground.
+ * home screen. With the calculator turned on, a shake opens (or closes) the
+ * calculator instead. Listens only while the app is in the foreground.
  */
 export function ShakeBridge() {
-  const { shakeToHide, hidden, update } = usePreferences();
+  const { shakeToHide, hidden, calculator, calculatorOpen, update } = usePreferences();
   const haptic = useHaptics();
-  const state = useRef({ hidden, jolts: [] as number[], last: 0 });
+  const state = useRef({ hidden, calculator, calculatorOpen, jolts: [] as number[], last: 0 });
   useEffect(() => {
     state.current.hidden = hidden;
-  }, [hidden]);
+    state.current.calculator = calculator;
+    state.current.calculatorOpen = calculatorOpen;
+  }, [hidden, calculator, calculatorOpen]);
 
   useEffect(() => {
     if (!shakeToHide || Platform.OS === 'web') return;
@@ -38,7 +41,7 @@ export function ShakeBridge() {
         if (s.jolts.length >= 2 && now - s.last > COOLDOWN_MS) {
           s.last = now;
           s.jolts = [];
-          update({ hidden: !s.hidden });
+          update(s.calculator ? { calculatorOpen: !s.calculatorOpen } : { hidden: !s.hidden });
           haptic('heavy');
         }
       });

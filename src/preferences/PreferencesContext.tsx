@@ -45,10 +45,12 @@ export type Preferences = {
   scanlines: boolean;
   /** Vibration feedback on payments and confirmations. */
   haptics: boolean;
-  /** Shaking the phone hides/shows amounts, like the eye button. */
+  /** Shaking the phone hides/shows amounts (or opens/closes the calculator when that is on). */
   shakeToHide: boolean;
-  /** Hiding (eye or shake) masks the amounts, or covers the wallet with a calculator. */
-  hideMode: 'mask' | 'calculator';
+  /** Calculator disguise: a button under the eye, and shaking opens it instead of masking amounts. */
+  calculator: boolean;
+  /** The calculator currently covers the wallet (kept across restarts). */
+  calculatorOpen: boolean;
   /** Own name top left on the home screen: two words; both empty = RAIJIN · BITCOIN · WALLET. */
   wordmark: [string, string];
   wordmarkEffect: WordmarkEffect;
@@ -92,7 +94,10 @@ function sanitize(raw: unknown, fallback: Preferences): Preferences {
     scanlines: typeof v.scanlines === 'boolean' ? v.scanlines : fallback.scanlines,
     haptics: typeof v.haptics === 'boolean' ? v.haptics : fallback.haptics,
     shakeToHide: typeof v.shakeToHide === 'boolean' ? v.shakeToHide : fallback.shakeToHide,
-    hideMode: v.hideMode === 'mask' || v.hideMode === 'calculator' ? v.hideMode : fallback.hideMode,
+    // 0.3.1 stored hideMode: 'calculator' for the same option.
+    calculator:
+      typeof v.calculator === 'boolean' ? v.calculator : v.hideMode === 'calculator' ? true : fallback.calculator,
+    calculatorOpen: typeof v.calculatorOpen === 'boolean' ? v.calculatorOpen : fallback.calculatorOpen,
     wordmark: Array.isArray(v.wordmark) ? [cleanWord(v.wordmark[0]), cleanWord(v.wordmark[1])] : fallback.wordmark,
     wordmarkEffect: WORDMARK_EFFECTS.includes(v.wordmarkEffect as WordmarkEffect)
       ? (v.wordmarkEffect as WordmarkEffect)
@@ -123,7 +128,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       scanlines: false,
       haptics: true,
       shakeToHide: true,
-      hideMode: 'mask',
+      calculator: false,
+      calculatorOpen: false,
       wordmark: ['', ''],
       wordmarkEffect: 'decode',
       qrStyle: 'dots',
@@ -166,7 +172,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       scanlines: false,
       haptics: true,
       shakeToHide: true,
-      hideMode: 'mask',
+      calculator: false,
+      calculatorOpen: false,
       wordmark: ['', ''],
       wordmarkEffect: 'decode',
       qrStyle: 'dots',

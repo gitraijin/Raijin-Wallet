@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -20,24 +20,29 @@ type Tab = 'backup' | 'restore';
 /** Cashu recovery words: show them (behind the PIN) or restore ecash from them. */
 export default function CashuSeed() {
   const { t } = usePreferences();
+  // first=1: straight after creating the first wallet (onboarding). Only the backup is
+  // offered then, and "written down" goes on to the wallet instead of back to onboarding.
+  const first = !!useLocalSearchParams<{ first?: string }>().first;
   const [tab, setTab] = useState<Tab>('backup');
   return (
     <Screen scroll>
       <Header title={t('seed.title')} />
-      <Segmented<Tab>
-        options={[
-          { value: 'backup', label: t('seed.backup') },
-          { value: 'restore', label: t('seed.restore') },
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
-      {tab === 'backup' ? <Backup /> : <Restore />}
+      {first ? null : (
+        <Segmented<Tab>
+          options={[
+            { value: 'backup', label: t('seed.backup') },
+            { value: 'restore', label: t('seed.restore') },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      )}
+      {tab === 'backup' ? <Backup first={first} /> : <Restore />}
     </Screen>
   );
 }
 
-function Backup() {
+function Backup({ first }: { first: boolean }) {
   useSensitiveScreen();
   const styles = useStyles();
   const { colors } = useTheme();
@@ -78,7 +83,8 @@ function Backup() {
         onPress={async () => {
           await markBackedUp();
           await reload();
-          router.back();
+          if (first || !router.canGoBack()) router.replace('/');
+          else router.back();
         }}
       />
     </View>

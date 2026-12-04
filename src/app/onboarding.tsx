@@ -1,14 +1,18 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { View, StyleSheet } from 'react-native';
 
 import { Logo } from '@/components/brand';
 import { Button, Label, Mono, Screen } from '@/components/ui';
 import { useT } from '@/preferences/PreferencesContext';
 import { makeStyles, space } from '@/theme';
+import { useWallet } from '@/wallet/WalletContext';
 
 export default function Onboarding() {
   const styles = useStyles();
   const t = useT();
+  const { status } = useWallet();
+  // A wallet exists already (e.g. back navigation right after creating one): go to it.
+  if (status !== 'empty') return <Redirect href="/" />;
   return (
     <Screen>
       <View style={styles.hero}>

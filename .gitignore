@@ -53,3 +53,6 @@ modules/*/android/.gradle/
 desktop/node_modules/
 desktop/web/
 desktop/tor-bundle/
+
+# local diagnostics, never commit
+.nwc-diag.mjs

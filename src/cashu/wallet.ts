@@ -143,12 +143,29 @@ export async function balanceOf(mintId: string): Promise<bigint> {
   return sats(await store.loadProofs(mintId));
 }
 
+/**
+ * Mints can pause Lightning deposits or payouts (NUT-04/05 "disabled"). The
+ * mint info is cached per session, so read it again before giving up, then
+ * explain in plain words instead of the library's raw error.
+ */
+async function requireLightning(wallet: Wallet, op: 'mint' | 'melt'): Promise<void> {
+  if (wallet.getMintInfo().supportsMintMeltMethod(op, 'bolt11', UNIT)) return;
+  await wallet.loadMint(true);
+  if (wallet.getMintInfo().supportsMintMeltMethod(op, 'bolt11', UNIT)) return;
+  throw new Error(
+    op === 'melt'
+      ? 'This mint has paused Lightning payouts. Your ecash is safe; try again later or send it as a token.'
+      : 'This mint has paused Lightning deposits. Try again later or use another mint.',
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Deposit (mint): Lightning -> ecash                                  */
 /* ------------------------------------------------------------------ */
 
 export async function createMintQuote(mint: CashuMint, amountSats: bigint): Promise<CashuEntry> {
   const wallet = await walletFor(mint.url);
+  await requireLightning(wallet, 'mint');
   const quote = await wallet.createMintQuoteBolt11(amountSats);
   return store.addEntry({
     mintId: mint.id,
@@ -230,6 +247,7 @@ export type MeltPreview = {
 
 export async function prepareMelt(mint: CashuMint, invoice: string): Promise<MeltPreview> {
   const wallet = await walletFor(mint.url);
+  await requireLightning(wallet, 'melt');
   const clean = invoice.trim().replace(/^lightning:/i, '');
   const quote = await wallet.createMeltQuoteBolt11(clean);
   const proofs = await store.loadProofs(mint.id);

@@ -129,7 +129,7 @@ export default function CashuDeposit() {
       <View style={styles.block}>
         <Label>{t('receive.amount', { unit: btc.unitLabel })}</Label>
         <Input value={amount} onChangeText={setAmount} keyboardType={btc.keyboardType} placeholder={btc.placeholder} />
-        {amountSats ? <Mono style={styles.hint}>{btc.fiat(amountSats)}</Mono> : null}
+        {amountSats ? <Mono style={styles.hint}>{btc.fiatGold(amountSats)}</Mono> : null}
       </View>
       {amountInvalid ? <ErrorText>{t(btc.invalidKey)}</ErrorText> : null}
       <ErrorText>{error}</ErrorText>

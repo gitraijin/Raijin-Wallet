@@ -779,6 +779,8 @@ export const en = {
   "gold.oz": "Ounces",
   "gold.kg": "Kilo",
   "gold.price": "> 1 btc ≈ {oz} // {kg}",
+  "gold.homeOnly": "Home only",
+  "gold.everywhere": "Everywhere",
 } as const;
 
 export type TKey = keyof typeof en;

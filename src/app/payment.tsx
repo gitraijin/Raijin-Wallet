@@ -81,7 +81,7 @@ export default function PaymentDetail() {
         <Mono style={[styles.amount, { color: incoming ? colors.success : colors.text }]}>
           {`${incoming ? '+' : '−'}${btc.format(payment.amountSats)}`}
         </Mono>
-        {btc.fiat(payment.amountSats) ? <Mono style={styles.hint}>{btc.fiat(payment.amountSats)}</Mono> : null}
+        {btc.fiatGold(payment.amountSats) ? <Mono style={styles.hint}>{btc.fiatGold(payment.amountSats)}</Mono> : null}
         <InfoRow k={t('detail.state')} v={t(`detail.state.${payment.state}` as TKey)} />
         <InfoRow k={t('detail.type')} v={payment.rail === 'onchain' ? 'on-chain' : 'lightning'} />
         <InfoRow k={t('detail.time')} v={formatTimestamp(payment.timestamp)} />

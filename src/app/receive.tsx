@@ -48,7 +48,7 @@ function LightningReceive() {
 
   const amountSats = btc.parse(amount);
   const amountInvalid = amount.trim() !== '' && amountSats === undefined;
-  const amountFiat = amountSats ? btc.fiat(amountSats) : null;
+  const amountFiat = amountSats ? btc.fiatGold(amountSats) : null;
 
   const createInvoice = async () => {
     if (!backend) return;
@@ -68,7 +68,7 @@ function LightningReceive() {
   };
 
   if (invoice) {
-    const fiat = invoice.sats ? btc.fiat(invoice.sats) : null;
+    const fiat = invoice.sats ? btc.fiatGold(invoice.sats) : null;
     return (
       <View style={styles.block}>
         <Label>

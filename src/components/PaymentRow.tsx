@@ -38,7 +38,8 @@ export function PaymentRow({ payment, note }: { payment: WalletPayment; note?: s
         : '';
 
   const fmt = (value: bigint) => amount.format(value);
-  const fiat = amount.fiat(payment.amountSats);
+  // Narrow column: gold goes on its own line.
+  const fiat = amount.fiatGold(payment.amountSats)?.replace(' · ', '\n');
 
   const open = () => {
     rememberPayment(payment);

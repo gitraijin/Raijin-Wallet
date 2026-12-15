@@ -8,7 +8,7 @@ export const MASK = '••••••';
 
 /** Formatting and parsing of bitcoin amounts in the user's unit and currency. */
 export function useAmount() {
-  const { unit, fiat, hidden, lang, gold: goldUnit } = usePreferences();
+  const { unit, fiat, hidden, lang, gold: goldUnit, goldEverywhere } = usePreferences();
   const { rates, gold } = usePrice();
   const rate = fiat !== 'off' ? rates?.[fiat] : undefined;
   const label = unitLabel(unit);
@@ -31,6 +31,17 @@ export function useAmount() {
     /** "≈ 0,1604 oz" / "≈ 0,004988 kg" of gold, or null when off or no price yet. */
     gold: (sats: bigint) =>
       goldUnit !== 'off' && gold ? `≈ ${formatGold(sats, gold.ozPerBtc, goldUnit, lang)}` : null,
+    /**
+     * Fiat, plus gold when that is shown everywhere: "≈ 12,34 € · ≈ 0,0036 oz Au".
+     * null when there is neither.
+     */
+    fiatGold: (sats: bigint) => {
+      const parts = [
+        fiat !== 'off' && rate !== undefined ? `≈ ${formatFiat(sats, rate, fiat, lang)}` : null,
+        goldEverywhere && goldUnit !== 'off' && gold ? `≈ ${formatGold(sats, gold.ozPerBtc, goldUnit, lang)}` : null,
+      ].filter(Boolean);
+      return parts.length ? parts.join(' · ') : null;
+    },
     parse: (input: string) => parseBitcoin(input, unit),
     keyboardType: unit === 'btc' ? ('decimal-pad' as const) : ('number-pad' as const),
     placeholder: unit === 'btc' ? '0.00000000' : '0',

@@ -83,7 +83,7 @@ export default function Send() {
   const inFiat = amountInFiat && btc.fiatCode !== null;
   const parsedAmount = inFiat ? btc.parseFiat(amount) : btc.parse(amount);
   const amountInvalid = !sendAll && amount.trim() !== '' && parsedAmount === undefined;
-  const amountFiat = !sendAll && parsedAmount ? (inFiat ? `≈ ${btc.format(parsedAmount)}` : btc.fiat(parsedAmount)) : null;
+  const amountFiat = !sendAll && parsedAmount ? (inFiat ? `≈ ${btc.format(parsedAmount)}` : btc.fiatGold(parsedAmount)) : null;
   const toggleFiat = () => {
     if (parsedAmount !== undefined) setAmount(inFiat ? btc.input(parsedAmount) : btc.fiatInput(parsedAmount));
     setAmountInFiat(!inFiat);
@@ -234,7 +234,7 @@ export default function Send() {
 
   if (summary) {
     const fmt = (value: bigint) => {
-      const fiat = btc.fiat(value);
+      const fiat = btc.fiatGold(value);
       return fiat ? `${btc.format(value)}\n${fiat}` : btc.format(value);
     };
     const approx = summary.feeEstimated ? '≈ ' : '';

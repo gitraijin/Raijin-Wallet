@@ -777,4 +777,6 @@ export const es: Dict = {
   "gold.oz": "Onzas",
   "gold.kg": "Kilo",
   "gold.price": "> 1 btc ≈ {oz} // {kg}",
+  "gold.homeOnly": "Solo inicio",
+  "gold.everywhere": "En todas partes",
 };

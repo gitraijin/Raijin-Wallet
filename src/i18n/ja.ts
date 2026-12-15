@@ -737,4 +737,6 @@ export const ja: Dict = {
   "gold.oz": "オンス",
   "gold.kg": "キロ",
   "gold.price": "> 1 btc ≈ {oz} // {kg}",
+  "gold.homeOnly": "ホームのみ",
+  "gold.everywhere": "すべて",
 };

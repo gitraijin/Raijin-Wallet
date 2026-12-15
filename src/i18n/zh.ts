@@ -737,4 +737,6 @@ export const zh: Dict = {
   "gold.oz": "盎司",
   "gold.kg": "公斤",
   "gold.price": "> 1 btc ≈ {oz} // {kg}",
+  "gold.homeOnly": "仅主屏幕",
+  "gold.everywhere": "所有位置",
 };

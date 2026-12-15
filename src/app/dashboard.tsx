@@ -188,7 +188,7 @@ export default function Dashboard() {
             </View>
             <Mono style={styles.dim}>
               {`${amount.group(view.feeMsat)} msat`}
-              {amount.fiat(view.feeMsat / 1000n) ? `  ${amount.fiat(view.feeMsat / 1000n)}` : ''}
+              {amount.fiatGold(view.feeMsat / 1000n) ? `  ${amount.fiatGold(view.feeMsat / 1000n)}` : ''}
             </Mono>
             <Change value={view.feeChange} days={period} />
             <View style={styles.tiles}>

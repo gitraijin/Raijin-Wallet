@@ -82,7 +82,7 @@ export default function Cashu() {
   );
 
   const show = (sats: bigint) => (hidden ? MASK : amount.format(sats));
-  const fiat = amount.fiat(totalSats);
+  const fiat = amount.fiatGold(totalSats);
   const noMint = loaded && mints.length === 0;
   const selectedBalance = selectedMint ? (balances[selectedMint.id] ?? 0n) : 0n;
 

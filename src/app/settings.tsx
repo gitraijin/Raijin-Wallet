@@ -114,6 +114,16 @@ export default function Settings() {
           onChange={(gold) => prefs.update({ gold })}
         />
         {prefs.gold !== 'off' ? (
+          <Segmented
+            options={[
+              { value: 'home', label: t('gold.homeOnly') },
+              { value: 'all', label: t('gold.everywhere') },
+            ]}
+            value={prefs.goldEverywhere ? 'all' : 'home'}
+            onChange={(v) => prefs.update({ goldEverywhere: v === 'all' })}
+          />
+        ) : null}
+        {prefs.gold !== 'off' ? (
           <Mono style={styles.dim}>
             {price.gold
               ? `${t('gold.price', {

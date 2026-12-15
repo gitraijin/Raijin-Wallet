@@ -67,6 +67,8 @@ export type Preferences = {
   pinLimit: 'always' | '1000' | '10000' | '100000' | 'never';
   /** Balance also in gold: troy ounces or kilograms (needs a gold price, see PriceContext). */
   gold: GoldUnit;
+  /** Gold next to every fiat amount (payments, ecash, send, receive), not only on the home screen. */
+  goldEverywhere: boolean;
   /** Order of the movable blocks on the home screen (long press to rearrange). */
   homeOrder: HomeBlock[];
   /** Per wallet (node id): home screen parts that are hidden, e.g. when strangers pay into it. */
@@ -141,6 +143,7 @@ function sanitize(raw: unknown, fallback: Preferences): Preferences {
     pinLimit: (['always', '1000', '10000', '100000', 'never'] as const).includes(v.pinLimit as Preferences['pinLimit'])
       ? (v.pinLimit as Preferences['pinLimit'])
       : fallback.pinLimit,
+    goldEverywhere: typeof v.goldEverywhere === 'boolean' ? v.goldEverywhere : fallback.goldEverywhere,
     gold: v.gold === 'oz' || v.gold === 'kg' || v.gold === 'off' ? v.gold : fallback.gold,
     homeOrder: cleanOrder(v.homeOrder) ?? fallback.homeOrder,
     homeHide: cleanHide(v.homeHide) ?? fallback.homeHide,
@@ -173,6 +176,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       screenProtection: true,
       pinLimit: '10000',
       gold: 'off',
+      goldEverywhere: false,
       homeOrder: HOME_BLOCKS,
       homeHide: {},
     };
@@ -220,6 +224,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       screenProtection: true,
       pinLimit: '10000',
       gold: 'off',
+      goldEverywhere: false,
       homeOrder: HOME_BLOCKS,
       homeHide: {},
     };

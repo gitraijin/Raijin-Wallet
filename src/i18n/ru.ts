@@ -737,4 +737,6 @@ export const ru: Dict = {
   "gold.oz": "Унции",
   "gold.kg": "Кило",
   "gold.price": "> 1 btc ≈ {oz} // {kg}",
+  "gold.homeOnly": "Только главный",
+  "gold.everywhere": "Везде",
 };

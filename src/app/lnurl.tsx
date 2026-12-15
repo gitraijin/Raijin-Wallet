@@ -157,7 +157,7 @@ function PayFlow({ pay }: { pay: LnurlPay }) {
 
   if (quote) {
     const fmt = (v: bigint) => {
-      const fiat = btc.fiat(v);
+      const fiat = btc.fiatGold(v);
       return fiat ? `${btc.format(v)}\n${fiat}` : btc.format(v);
     };
     return (
@@ -200,7 +200,7 @@ function PayFlow({ pay }: { pay: LnurlPay }) {
           keyboardType={btc.keyboardType}
           placeholder={btc.placeholder}
         />
-        {sats ? <Mono style={styles.hint}>{btc.fiat(sats)}</Mono> : null}
+        {sats ? <Mono style={styles.hint}>{btc.fiatGold(sats)}</Mono> : null}
         <ErrorText>{amountError}</ErrorText>
       </View>
       {pay.commentAllowed > 0 ? (

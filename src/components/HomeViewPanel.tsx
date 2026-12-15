@@ -2,7 +2,14 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button, Label, Mono, Panel, Segmented } from '@/components/ui';
 import type { TKey } from '@/i18n';
-import { HIDDEN_PARTS, HOME_BLOCKS, type HiddenPart, usePreferences } from '@/preferences/PreferencesContext';
+import {
+  HIDDEN_PARTS,
+  HOME_BLOCKS,
+  HOME_TX_COUNTS,
+  type HiddenPart,
+  type HomeTxCount,
+  usePreferences,
+} from '@/preferences/PreferencesContext';
 import { useSecurity } from '@/security/SecurityContext';
 import { makeStyles, space } from '@/theme';
 import { useWallet } from '@/wallet/WalletContext';
@@ -72,9 +79,16 @@ export function HomeViewPanel() {
         }}
       />
       <Mono style={styles.dim}>{security.pinSet ? t('homeView.pinNote') : t('homeView.noPinNote')}</Mono>
+      <Label style={styles.gap}>{t('homeView.txCount')}</Label>
+      <Segmented
+        options={HOME_TX_COUNTS.map((n) => ({ value: String(n), label: n === 0 ? t('common.off') : String(n) }))}
+        value={String(prefs.homeTxCount)}
+        onChange={(v) => prefs.update({ homeTxCount: Number(v) as HomeTxCount })}
+      />
+      <Mono style={styles.dim}>{t('homeView.txCountHint')}</Mono>
       <Label style={styles.gap}>{t('homeView.arrange')}</Label>
       <Mono style={styles.dim}>{t('homeView.arrangeHint')}</Mono>
-      <Button label={t('home.arrangeReset')} variant="ghost" onPress={() => prefs.update({ homeOrder: HOME_BLOCKS })} />
+      <Button label={t('home.arrangeReset')} variant="ghost" onPress={() => prefs.update({ homeOrder: HOME_BLOCKS, homeSwap: [] })} />
     </Panel>
   );
 }

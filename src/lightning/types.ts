@@ -206,6 +206,8 @@ export interface ChannelFeatures {
   /** Our fee policies by channel point. */
   policies?(): Promise<Record<string, ChannelPolicy>>;
   updatePolicy?(channelPoint: string, policy: ChannelPolicy): Promise<void>;
+  /** What the peer charges on its side of this channel (from the network graph); null if unknown. */
+  peerPolicy?(channel: Channel): Promise<ChannelPolicy | null>;
   /** Circular payment to move liquidity between two own channels. */
   rebalance?(request: RebalanceRequest): Promise<{ feeSats: bigint }>;
 }

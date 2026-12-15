@@ -781,6 +781,21 @@ export const en = {
   "gold.price": "> 1 btc ≈ {oz} // {kg}",
   "gold.homeOnly": "Home only",
   "gold.everywhere": "Everywhere",
+  "policy.example": "> a forward of {amount} earns you {fee}",
+  "policy.advice": "suggestion",
+  "policy.adviceApply": "Use suggestion",
+  "policy.adviceSet": "> your fee matches the suggestion",
+  "policy.adviceNote": "> a rule of thumb from liquidity, the peer's fee and recent forwards. the orange mark on the slider shows it.",
+  "policy.reason.peer": "the peer charges {peer} ppm on its side",
+  "policy.reason.scarce": "only {outbound} % is on your side: scarce, charge more",
+  "policy.reason.plenty": "{outbound} % is on your side: plenty, charge less so it moves",
+  "policy.reason.balanced": "{outbound} % on your side: balanced",
+  "policy.reason.idle": "no forwards out in {days} days: a bit cheaper",
+  "policy.reason.busy": "{count} forwards out in {days} days: in demand, a bit dearer",
+  "homeView.txCount": "transactions on the home screen",
+  "homeView.txCountHint": "> fewer rows keep blocks below the list (e.g. the balance) in reach. all of them stay under \"all\".",
+  "home.swap": "Swap buttons",
+  "home.arrangeHintSwap": "> drag blocks · ⇄ swaps two buttons",
 } as const;
 
 export type TKey = keyof typeof en;

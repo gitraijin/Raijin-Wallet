@@ -63,7 +63,23 @@ export default function Dashboard() {
       routing.forwards(days, days).catch(() => [] as ForwardEvent[]),
       channelsApi ? channelsApi.list().catch(() => null) : Promise.resolve(null),
     ]);
-    return { status, summary, forwards, previous, channels, loadedAt: Math.floor(Date.now() / 1000) };
+    // Where LND gave no peer name (closed channel, old node), use the channel list's.
+    const names = new Map((channels ?? []).flatMap((c) => (c.chanId && c.alias ? [[c.chanId, c.alias] as const] : [])));
+    const named = (list: ForwardEvent[]) =>
+      list.map((f) => ({
+        ...f,
+        channelIn: (f.channelIn === f.chanIdIn || f.channelIn === '?') && f.chanIdIn ? (names.get(f.chanIdIn) ?? f.channelIn) : f.channelIn,
+        channelOut:
+          (f.channelOut === f.chanIdOut || f.channelOut === '?') && f.chanIdOut ? (names.get(f.chanIdOut) ?? f.channelOut) : f.channelOut,
+      }));
+    return {
+      status,
+      summary,
+      forwards: named(forwards),
+      previous: named(previous),
+      channels,
+      loadedAt: Math.floor(Date.now() / 1000),
+    };
   }, [routing, channelsApi, period]);
 
   useEffect(() => {

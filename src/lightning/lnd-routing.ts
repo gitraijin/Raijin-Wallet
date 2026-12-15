@@ -83,7 +83,13 @@ export function createLndRouting(rest: LndRest): RoutingFeatures {
       // LND returns the oldest events first: a generous limit keeps the newest ones in.
       const data = await rest<ForwardingHistory>('/v1/switch', {
         method: 'POST',
-        body: { start_time: String(end - days * 86400), end_time: String(end), num_max_events: 20000 },
+        // peer_alias_lookup: without it LND leaves the peer names empty.
+        body: {
+          start_time: String(end - days * 86400),
+          end_time: String(end),
+          num_max_events: 20000,
+          peer_alias_lookup: true,
+        },
       });
       return (data.forwarding_events ?? [])
         .map((e) => ({

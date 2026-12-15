@@ -69,6 +69,10 @@ export type Preferences = {
   gold: GoldUnit;
   /** Gold next to every fiat amount (payments, ecash, send, receive), not only on the home screen. */
   goldEverywhere: boolean;
+  /** Transactions listed on the home screen (the rest is under "all"). */
+  homeTxCount: HomeTxCount;
+  /** Two-button rows whose buttons are swapped (e.g. send left, receive right). */
+  homeSwap: HomeBlock[];
   /** Order of the movable blocks on the home screen (long press to rearrange). */
   homeOrder: HomeBlock[];
   /** Per wallet (node id): home screen parts that are hidden, e.g. when strangers pay into it. */
@@ -76,6 +80,8 @@ export type Preferences = {
 };
 
 export type GoldUnit = 'off' | 'oz' | 'kg';
+export const HOME_TX_COUNTS = [0, 3, 5, 10, 20] as const;
+export type HomeTxCount = (typeof HOME_TX_COUNTS)[number];
 
 /** Movable blocks of the home screen. */
 export type HomeBlock = 'balance' | 'actions' | 'cashu' | 'node' | 'transactions';
@@ -144,8 +150,14 @@ function sanitize(raw: unknown, fallback: Preferences): Preferences {
       ? (v.pinLimit as Preferences['pinLimit'])
       : fallback.pinLimit,
     goldEverywhere: typeof v.goldEverywhere === 'boolean' ? v.goldEverywhere : fallback.goldEverywhere,
+    homeTxCount: (HOME_TX_COUNTS as readonly unknown[]).includes(v.homeTxCount)
+      ? (v.homeTxCount as HomeTxCount)
+      : fallback.homeTxCount,
     gold: v.gold === 'oz' || v.gold === 'kg' || v.gold === 'off' ? v.gold : fallback.gold,
     homeOrder: cleanOrder(v.homeOrder) ?? fallback.homeOrder,
+    homeSwap: Array.isArray(v.homeSwap)
+      ? HOME_BLOCKS.filter((b) => (v.homeSwap as unknown[]).includes(b))
+      : fallback.homeSwap,
     homeHide: cleanHide(v.homeHide) ?? fallback.homeHide,
   };
 }
@@ -177,7 +189,9 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       pinLimit: '10000',
       gold: 'off',
       goldEverywhere: false,
+      homeTxCount: 20,
       homeOrder: HOME_BLOCKS,
+      homeSwap: [],
       homeHide: {},
     };
     // The network routing must be set before anything connects, so it is
@@ -225,7 +239,9 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       pinLimit: '10000',
       gold: 'off',
       goldEverywhere: false,
+      homeTxCount: 20,
       homeOrder: HOME_BLOCKS,
+      homeSwap: [],
       homeHide: {},
     };
     const lang = resolveLang(current.language, deviceLanguage);

@@ -109,6 +109,20 @@ function fromPending(
   };
 }
 
+/** Node names from the graph, kept for the session (they rarely change). */
+const aliases = new Map<string, string | null>();
+
+async function aliasOf(rest: LndRest, pubkey: string): Promise<string | null> {
+  if (aliases.has(pubkey)) return aliases.get(pubkey) ?? null;
+  const info = await rest<{ node?: { alias?: string } }>(`/v1/graph/node/${pubkey}?include_channels=false`).catch(
+    () => null,
+  );
+  const alias = info?.node?.alias?.trim() || null;
+  // Only remember real answers; a failed lookup is tried again next time.
+  if (info) aliases.set(pubkey, alias);
+  return alias;
+}
+
 export function createLndChannels(rest: LndRest, stream: LndStream): ChannelFeatures {
   return {
     async list() {
@@ -142,6 +156,14 @@ export function createLndChannels(rest: LndRest, stream: LndStream): ChannelFeat
           }),
         ),
       ];
+      // LND leaves the name empty for pending channels and sometimes for open ones: ask the graph.
+      await Promise.all(
+        channels
+          .filter((c) => !c.alias)
+          .map(async (c) => {
+            c.alias = (await aliasOf(rest, c.remotePubkey)) ?? undefined;
+          }),
+      );
       return channels;
     },
 
@@ -200,6 +222,18 @@ export function createLndChannels(rest: LndRest, stream: LndStream): ChannelFeat
         out[c.channel_point] = { baseFeeMsat: toSats(c.base_fee_msat), feePpm: Number(c.fee_per_mil ?? 0) };
       }
       return out;
+    },
+
+    async peerPolicy(channel: Channel) {
+      if (!channel.chanId) return null;
+      type Policy = { fee_base_msat?: Int64; fee_rate_milli_msat?: Int64; disabled?: boolean };
+      const edge = await rest<{ node1_pub?: string; node2_pub?: string; node1_policy?: Policy; node2_policy?: Policy }>(
+        `/v1/graph/edge/${channel.chanId}`,
+      ).catch(() => null);
+      if (!edge) return null;
+      const policy = edge.node1_pub === channel.remotePubkey ? edge.node1_policy : edge.node2_policy;
+      if (!policy) return null;
+      return { baseFeeMsat: toSats(policy.fee_base_msat), feePpm: Number(policy.fee_rate_milli_msat ?? 0) };
     },
 
     async updatePolicy(channelPoint: string, policy: ChannelPolicy) {

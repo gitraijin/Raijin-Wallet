@@ -1,12 +1,20 @@
 import { type ReactNode, useEffect, useLayoutEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+
+import { Mono } from '@/components/ui';
 
 import { useHaptics, useMotion } from '@/motion';
-import { makeStyles, shape } from '@/theme';
+import { fonts, makeStyles, shape } from '@/theme';
 
 import { Reorderer } from './gestures';
 
-export type ReorderItem<K extends string> = { key: K; node: ReactNode };
+export type ReorderItem<K extends string> = {
+  key: K;
+  node: ReactNode;
+  /** Two buttons side by side: a ⇄ in the middle swaps them while arranging. */
+  onSwap?: () => void;
+  swapLabel?: string;
+};
 
 /**
  * Blocks in a column that can be moved by dragging while `editing` is on
@@ -65,6 +73,18 @@ export function ReorderList<K extends string>({
                   <View style={styles.gripLine} />
                   <View style={styles.gripLine} />
                 </View>
+                {item.onSwap ? (
+                  <View style={styles.swapBox} pointerEvents="box-none">
+                    <Pressable
+                      onPress={item.onSwap}
+                      hitSlop={10}
+                      accessibilityRole="button"
+                      accessibilityLabel={item.swapLabel}
+                      style={({ pressed }) => [styles.swap, pressed && { opacity: 0.6 }]}>
+                      <Mono style={styles.swapText}>⇄</Mono>
+                    </Pressable>
+                  </View>
+                ) : null}
               </View>
             ) : null}
           </Animated.View>
@@ -124,6 +144,16 @@ const useStyles = makeStyles((colors) =>
       paddingRight: 6,
     },
     grip: { gap: 3, padding: 4, opacity: 0.8 },
+    swapBox: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
+    swap: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.accent,
+    },
+    swapText: { fontFamily: fonts.bold, fontSize: 18, color: colors.bg },
     gripLine: { width: 14, height: 2, borderRadius: 1, backgroundColor: colors.textDim },
   }),
 );

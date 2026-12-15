@@ -148,6 +148,10 @@ export async function createDemoBackend(): Promise<WalletBackend> {
       close: async () => {
         throw new Error('demo');
       },
+      policies: async () =>
+        Object.fromEntries(channels().map((c, i) => [c.channelPoint, { baseFeeMsat: 1000n, feePpm: 150 + i * 100 }])),
+      updatePolicy: async () => {},
+      peerPolicy: async (c) => ({ baseFeeMsat: 0n, feePpm: 200 + (Number(c.chanId?.slice(-1)) || 0) * 150 }),
     },
     routing: {
       status: async () => ({

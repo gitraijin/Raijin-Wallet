@@ -38,7 +38,7 @@ export default function Home() {
   const [swipe] = useState(() => createMenuSwipe(gate, setMenu));
   const { status, balanceSats, breakdown, payments, lastSyncedAt, refresh, backend, activeNode, nodes, switchNode } =
     useWallet();
-  const { t, unit, hidden, update, torAll, wordmark, wordmarkEffect, calculator, homeOrder, homeHide } =
+  const { t, unit, hidden, update, torAll, wordmark, wordmarkEffect, calculator, homeOrder, homeHide, homeTxCount, homeSwap } =
     usePreferences();
   const amount = useAmount();
   const tor = useTorStatus();
@@ -79,6 +79,14 @@ export default function Home() {
   // Connecting, failed or no node left: the entry gate shows the right screen.
   if (status !== 'ready') return <Redirect href="/" />;
 
+
+  /** The two buttons of a row, in the order the user chose. */
+  const swapped = (key: HomeBlock, first: React.ReactNode, second: React.ReactNode) =>
+    homeSwap.includes(key) && second ? [second, first] : [first, second];
+  const toggleSwap = (key: HomeBlock) => {
+    haptic('tap');
+    update({ homeSwap: homeSwap.includes(key) ? homeSwap.filter((k) => k !== key) : [...homeSwap, key] });
+  };
 
   const blockNodes: Partial<Record<HomeBlock, React.ReactNode>> = {
     balance: (
@@ -180,19 +188,22 @@ export default function Home() {
     ),
     actions: (
       <View style={styles.actions}>
-        <View style={styles.action}>
-          <Button
-            label={t('home.receive')}
-            variant="secondary"
-            onPress={() => router.push('/receive')}
-            onLongPress={startEditing}
-          />
-        </View>
-        {showSend ? (
-          <View style={styles.action}>
-            <Button label={t('home.send')} onPress={() => router.push('/send')} onLongPress={startEditing} />
-          </View>
-        ) : null}
+        {swapped(
+          'actions',
+          <View key="receive" style={styles.action}>
+            <Button
+              label={t('home.receive')}
+              variant="secondary"
+              onPress={() => router.push('/receive')}
+              onLongPress={startEditing}
+            />
+          </View>,
+          showSend ? (
+            <View key="send" style={styles.action}>
+              <Button label={t('home.send')} onPress={() => router.push('/send')} onLongPress={startEditing} />
+            </View>
+          ) : null,
+        )}
       </View>
     ),
     cashu: hide.includes('cashu') ? null : (
@@ -210,24 +221,27 @@ export default function Home() {
     node:
       backend?.channels && !hide.includes('channels') ? (
         <View style={styles.actions}>
-          <View style={styles.action}>
-            <Button
-              label={t('home.channels')}
-              variant="ghost"
-              onPress={() => router.push('/channels')}
-              onLongPress={startEditing}
-            />
-          </View>
-          {backend.routing ? (
-            <View style={styles.action}>
+          {swapped(
+            'node',
+            <View key="channels" style={styles.action}>
               <Button
-                label={t('dashboard.short')}
+                label={t('home.channels')}
                 variant="ghost"
-                onPress={() => router.push('/dashboard')}
+                onPress={() => router.push('/channels')}
                 onLongPress={startEditing}
               />
-            </View>
-          ) : null}
+            </View>,
+            backend.routing ? (
+              <View key="dashboard" style={styles.action}>
+                <Button
+                  label={t('dashboard.short')}
+                  variant="ghost"
+                  onPress={() => router.push('/dashboard')}
+                  onLongPress={startEditing}
+                />
+              </View>
+            ) : null,
+          )}
         </View>
       ) : null,
     transactions: (
@@ -243,17 +257,20 @@ export default function Home() {
           ) : null}
         </Pressable>
         {/* While arranging only the heading shows, so every block fits on the screen. */}
-        {editing ? null : payments.length === 0 ? (
+        {editing || homeTxCount === 0 ? null : payments.length === 0 ? (
           <Mono style={styles.empty}>{t('home.empty')}</Mono>
         ) : (
-          payments.slice(0, 20).map((payment) => <PaymentRow key={payment.id} payment={payment} />)
+          payments.slice(0, homeTxCount).map((payment) => <PaymentRow key={payment.id} payment={payment} />)
         )}
       </View>
     ),
   };
+  // Rows with two buttons can swap them while arranging.
+  const pairs: Partial<Record<HomeBlock, boolean>> = { actions: showSend, node: !!backend?.routing };
   const blocks: ReorderItem<HomeBlock>[] = homeOrder.flatMap((key) => {
     const node = blockNodes[key];
-    return node ? [{ key, node }] : [];
+    if (!node) return [];
+    return [{ key, node, onSwap: pairs[key] ? () => toggleSwap(key) : undefined, swapLabel: t('home.swap') }];
   });
 
   return (
@@ -294,9 +311,9 @@ export default function Home() {
         {editing ? (
           <View style={styles.editBar}>
             <Mono style={styles.editText} numberOfLines={2}>
-              {t('home.arrangeHint')}
+              {t('home.arrangeHintSwap')}
             </Mono>
-            <Pressable onPress={() => update({ homeOrder: HOME_BLOCKS })} hitSlop={10}>
+            <Pressable onPress={() => update({ homeOrder: HOME_BLOCKS, homeSwap: [] })} hitSlop={10}>
               <Mono style={styles.editReset}>{fujin ? t('home.arrangeReset') : `[${t('home.arrangeReset')}]`}</Mono>
             </Pressable>
             <Pressable onPress={() => setEditing(false)} hitSlop={10}>

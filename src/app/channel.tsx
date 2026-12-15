@@ -118,7 +118,8 @@ export default function ChannelDetail() {
       <Panel label={t('channel.details')}>
         <InfoRow
           k={t('channel.peer')}
-          v={truncateMiddle(channel.remotePubkey, 8)}
+          // Node name first, the key below it (tap copies the key).
+          v={channel.alias ? `${channel.alias}\n${truncateMiddle(channel.remotePubkey, 8)}` : truncateMiddle(channel.remotePubkey, 8)}
           onPress={() => copy(channel.remotePubkey)}
         />
         <InfoRow

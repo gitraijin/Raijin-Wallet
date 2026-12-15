@@ -1,4 +1,4 @@
-import type { SendQuote, WalletBackend, WalletPayment } from './types';
+import type { Channel, ForwardEvent, SendQuote, WalletBackend, WalletPayment } from './types';
 
 /**
  * Made-up wallet for screenshots only (see src/lib/demo.ts). Amounts stay
@@ -31,6 +31,53 @@ function payments(): WalletPayment[] {
     p('d5', 'out', 'lightning', 12_500, 74, 'Podcast boost', 3),
     p('d6', 'in', 'lightning', 5_000, 98, 'Refund'),
   ];
+}
+
+const PEERS = ['ACINQ', 'Kraken', 'WalletOfSatoshi', 'Boltz', 'LNBig'];
+
+/** Made-up forwards over `days` days ending `endDaysAgo` days ago; some in bursts over the same route. */
+function forwards(days: number, endDaysAgo: number): ForwardEvent[] {
+  const end = now() - endDaysAgo * 86400;
+  const out: ForwardEvent[] = [];
+  // Deterministic pseudo random, so screenshots stay the same.
+  let seed = days * 7 + endDaysAgo * 13 + 1;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const count = Math.round(days * (endDaysAgo ? 5 : 6));
+  for (let i = 0; i < count; i++) {
+    const t = end - Math.floor(rnd() * days * 86400);
+    const a = Math.floor(rnd() * PEERS.length);
+    const b = (a + 1 + Math.floor(rnd() * (PEERS.length - 1))) % PEERS.length;
+    const burst = rnd() < 0.2 ? 2 + Math.floor(rnd() * 3) : 1;
+    for (let j = 0; j < burst; j++) {
+      const amount = BigInt(5_000 + Math.floor(rnd() * 400_000));
+      const feeMsat = (amount * BigInt(200 + Math.floor(rnd() * 600))) / 1000n + 1000n;
+      out.push({
+        timestamp: t - j * 40,
+        amountInSats: amount + feeMsat / 1000n,
+        amountOutSats: amount,
+        feeMsat,
+        channelIn: PEERS[a],
+        channelOut: PEERS[b],
+        chanIdIn: String(900_000_000_000 + a),
+        chanIdOut: String(900_000_000_000 + b),
+      });
+    }
+  }
+  return out.filter((f) => f.timestamp > end - days * 86400).sort((x, y) => y.timestamp - x.timestamp);
+}
+
+function channels(): Channel[] {
+  return PEERS.map((alias, i) => ({
+    channelPoint: `${'ab'.repeat(32)}:${i}`,
+    remotePubkey: `02${String(i).repeat(64)}`.slice(0, 66),
+    alias,
+    state: i === 4 ? 'inactive' : 'active',
+    capacitySats: 2_000_000n,
+    localSats: BigInt(400_000 + i * 250_000),
+    remoteSats: BigInt(1_600_000 - i * 250_000),
+    private: false,
+    chanId: String(900_000_000_000 + i),
+  }));
 }
 
 export async function createDemoBackend(): Promise<WalletBackend> {
@@ -92,6 +139,32 @@ export async function createDemoBackend(): Promise<WalletBackend> {
     },
     async listUtxos() {
       return [];
+    },
+    channels: {
+      list: async () => channels(),
+      open: async () => {
+        throw new Error('demo');
+      },
+      close: async () => {
+        throw new Error('demo');
+      },
+    },
+    routing: {
+      status: async () => ({
+        alias: 'Raijin Demo',
+        pubkey: '02' + 'c0ffee'.repeat(10) + 'abcd',
+        version: '0.20.0-beta commit=v0.20.0',
+        blockHeight: 978_812,
+        syncedToChain: true,
+        syncedToGraph: true,
+        activeChannels: 4,
+        inactiveChannels: 1,
+        pendingChannels: 0,
+        peers: 9,
+        uris: [],
+      }),
+      summary: async () => ({ daySats: 412n, weekSats: 2_871n, monthSats: 11_904n, channelCount: 5, averageFeePpm: 420 }),
+      forwards: async (days, endDaysAgo = 0) => forwards(days, endDaysAgo),
     },
     async subscribe() {
       return () => {};

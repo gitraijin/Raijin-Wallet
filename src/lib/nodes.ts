@@ -31,7 +31,14 @@ function newId(): string {
 export async function loadNodeIndex(): Promise<NodeIndex> {
   const raw = await SecureStore.getItemAsync(INDEX_KEY, STORE_OPTIONS);
   // Screenshot build: start with the made-up demo wallet.
-  if (!raw && DEMO) return { nodes: [{ id: DEMO_NODE_ID, name: 'Raijin Demo', kind: 'onchain' }], activeId: DEMO_NODE_ID };
+  if (!raw && DEMO)
+    return {
+      nodes: [
+        { id: DEMO_NODE_ID, name: 'Raijin Demo', kind: 'onchain' },
+        { id: `${DEMO_NODE_ID}-shop`, name: 'Shop counter', kind: 'onchain' },
+      ],
+      activeId: DEMO_NODE_ID,
+    };
   if (!raw) return EMPTY;
   try {
     const parsed = JSON.parse(raw) as NodeIndex;
@@ -48,7 +55,7 @@ async function saveNodeIndex(index: NodeIndex): Promise<void> {
 }
 
 export async function loadNodeUri(id: string): Promise<string | null> {
-  if (DEMO && id === DEMO_NODE_ID) return DEMO_URI;
+  if (DEMO && id.startsWith(DEMO_NODE_ID)) return DEMO_URI;
   return SecureStore.getItemAsync(uriKey(id), STORE_OPTIONS);
 }
 

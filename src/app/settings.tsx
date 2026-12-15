@@ -5,6 +5,7 @@ import { Linking, View, StyleSheet } from 'react-native';
 
 import { AppIconPicker } from '@/components/AppIconPicker';
 import { ElectrumPanel } from '@/components/ElectrumPanel';
+import { HomeViewPanel } from '@/components/HomeViewPanel';
 import { PicturePanel } from '@/components/PicturePanel';
 import { SilentPaymentsPanel } from '@/components/SilentPaymentsPanel';
 import { ProgressBar } from '@/motion/ProgressBar';
@@ -152,7 +153,10 @@ export default function Settings() {
       <Panel label={t('nodes.title')} collapsible defaultOpen={false}>
         <Info k={t('nodes.active')} v={activeNode?.name ?? '—'} />
         <Button label={t('nodes.manage')} variant="ghost" onPress={() => router.push('/nodes')} />
+        <Mono style={styles.dim}>{t('nodes.swipeHint')}</Mono>
       </Panel>
+
+      <HomeViewPanel />
 
       <Panel label={t('settings.data')} collapsible defaultOpen={false}>
         <Button label={t('contacts.title')} variant="ghost" onPress={() => router.push('/contacts')} />

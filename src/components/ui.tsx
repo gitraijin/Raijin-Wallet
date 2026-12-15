@@ -201,12 +201,15 @@ export function Button({
   variant = 'primary',
   disabled = false,
   loading = false,
+  onLongPress,
 }: {
   label: string;
   onPress: () => void;
   variant?: ButtonVariant;
   disabled?: boolean;
   loading?: boolean;
+  /** E.g. the home screen: holding a button starts arranging the blocks. */
+  onLongPress?: () => void;
 }) {
   const styles = useStyles();
   const { colors, uiStyle } = useTheme();
@@ -215,6 +218,8 @@ export function Button({
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={onLongPress ? 500 : undefined}
       disabled={inactive}
       accessibilityRole="button"
       accessibilityState={{ disabled: inactive }}

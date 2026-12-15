@@ -1,16 +1,20 @@
 import { Redirect, router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { PanResponder, Pressable, RefreshControl, ScrollView, View, StyleSheet } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { BackHandler, Pressable, RefreshControl, ScrollView, View, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AnimatedWordmark, Cursor, wordmarkWords } from '@/components/brand';
 import { Avatar } from '@/avatar/Avatar';
 import { useAvatar } from '@/avatar/store';
 import { SideMenu } from '@/components/SideMenu';
+import { createMenuSwipe, TouchGate } from '@/components/gestures';
+import { NodeSwipe } from '@/components/NodeSwipe';
 import { PaymentRow } from '@/components/PaymentRow';
+import { ReorderList, type ReorderItem } from '@/components/ReorderList';
 import { Button, Label, Mono, Panel } from '@/components/ui';
 import { formatTimestamp } from '@/lib/format';
-import { usePreferences } from '@/preferences/PreferencesContext';
+import { HOME_BLOCKS, type HomeBlock, usePreferences } from '@/preferences/PreferencesContext';
+import { useHaptics } from '@/motion';
 import { MASK, useAmount } from '@/preferences/useAmount';
 import { StyleIcon } from '@/components/StyleIcon';
 import { fonts, isPlain, makeStyles, shape, space, useTheme } from '@/theme';
@@ -24,27 +28,27 @@ export default function Home() {
   const fujin = isPlain(uiStyle);
   const avatar = useAvatar();
   const [menu, setMenu] = useState(false);
-  // Swipe right anywhere on the home screen opens the menu, swipe left closes it.
-  const swipe = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 18 && Math.abs(g.dy) < 12,
-        onPanResponderRelease: (_, g) => {
-          if (g.dx > 50) setMenu(true);
-          else if (g.dx < -50) setMenu(false);
-        },
-      }),
-    [],
-  );
-  const { status, balanceSats, breakdown, payments, lastSyncedAt, refresh, backend, activeNode, nodes } =
+  // Arranging the blocks (long press), and whether one is being dragged right now.
+  const [editing, setEditing] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  // Which gesture may run: sideways on the balance switches wallets, elsewhere it opens the menu.
+  const [gate] = useState(() => new TouchGate());
+  useEffect(() => gate.setEditing(editing), [gate, editing]);
+  const haptic = useHaptics();
+  const [swipe] = useState(() => createMenuSwipe(gate, setMenu));
+  const { status, balanceSats, breakdown, payments, lastSyncedAt, refresh, backend, activeNode, nodes, switchNode } =
     useWallet();
-  const { t, unit, hidden, update, torAll, wordmark, wordmarkEffect, calculator } = usePreferences();
+  const { t, unit, hidden, update, torAll, wordmark, wordmarkEffect, calculator, homeOrder, homeHide } =
+    usePreferences();
   const amount = useAmount();
   const tor = useTorStatus();
   const cashu = useCashu();
   const fiat = amount.fiat(balanceSats);
   const network = backend?.info.network ?? null;
   const [refreshing, setRefreshing] = useState(false);
+  // Parts this wallet hides (e.g. a shop phone that only receives).
+  const hide = (activeNode && homeHide[activeNode.id]) || [];
+  const showSend = !hide.includes('send');
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -52,12 +56,208 @@ export default function Home() {
     setRefreshing(false);
   }, [refresh]);
 
+  const onSwitch = useCallback((id: string) => void switchNode(id), [switchNode]);
+  const onOrder = useCallback((order: HomeBlock[]) => update({ homeOrder: order }), [update]);
+
+  const startEditing = useCallback(() => {
+    haptic('heavy');
+    setMenu(false);
+    setEditing(true);
+  }, [haptic]);
+
+  // Back leaves arranging instead of the screen.
+  useEffect(() => {
+    if (!editing) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setEditing(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [editing]);
+
   // Connecting, failed or no node left: the entry gate shows the right screen.
   if (status !== 'ready') return <Redirect href="/" />;
+
+
+  const blockNodes: Partial<Record<HomeBlock, React.ReactNode>> = {
+    balance: (
+      <Pressable onLongPress={startEditing} delayLongPress={500} style={styles.block}>
+        <NodeSwipe
+          nodes={nodes}
+          activeId={activeNode?.id ?? null}
+          enabled={!editing}
+          onSwitch={onSwitch}
+          gate={gate}>
+          <View style={styles.block}>
+            <Pressable
+              onPress={() => router.push('/nodes')}
+              onLongPress={startEditing}
+              delayLongPress={500}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('nodes.manage')}
+              style={styles.nodeRow}>
+              <Mono style={styles.nodeName} numberOfLines={1}>
+                {`⌁ ${activeNode?.name ?? '—'}`}
+              </Mono>
+              <Mono style={styles.nodeSwitch}>
+                {nodes.length > 1 ? (fujin ? `${nodes.length} ▾` : `[${nodes.length}] ▾`) : '▾'}
+              </Mono>
+            </Pressable>
+
+            <Panel
+              label={t('home.balance')}
+              accent={colors.borderStrong}
+              right={
+                <Pressable
+                  onPress={() => update({ hidden: !hidden })}
+                  hitSlop={12}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: hidden }}
+                  accessibilityLabel={hidden ? t('home.show') : t('home.hide')}>
+                  {fujin ? (
+                    <StyleIcon name={hidden ? 'eyeOff' : 'eye'} color={colors.textDim} size={22} />
+                  ) : (
+                    <Mono style={styles.eye}>{hidden ? '[ ○ ]' : '[ ◉ ]'}</Mono>
+                  )}
+                </Pressable>
+              }>
+              <View>
+                <Pressable
+                  // btc → sat (12 345) → sat with dots (12.345) → btc
+                  onPress={() => update({ unit: unit === 'btc' ? 'sat' : unit === 'sat' ? 'satDot' : 'btc' })}
+                  onLongPress={startEditing}
+                  delayLongPress={500}
+                  accessibilityLabel={t('home.switchUnit')}
+                  style={[styles.balanceRow, calculator && styles.balanceRowCalc]}>
+                  <Mono style={styles.balance} adjustsFontSizeToFit numberOfLines={1}>
+                    {hidden ? MASK : amount.value(balanceSats)}
+                  </Mono>
+                  <Mono style={styles.unit}>{amount.unitLabel}</Mono>
+                </Pressable>
+                {calculator ? (
+                  // Under the eye: opens the calculator disguise.
+                  <Pressable
+                    onPress={() => update({ calculatorOpen: true })}
+                    style={styles.calcButton}
+                    hitSlop={12}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('hide.open')}>
+                    {fujin ? (
+                      <StyleIcon name="calculator" color={colors.textDim} size={22} />
+                    ) : (
+                      <Mono style={styles.eye}>[ ± ]</Mono>
+                    )}
+                  </Pressable>
+                ) : null}
+              </View>
+              {fiat ? <Mono style={styles.fiat}>{hidden ? MASK : fiat}</Mono> : null}
+              {breakdown ? (
+                <View style={styles.split}>
+                  <Mono style={styles.splitText}>
+                    {`ϟ ${hidden ? MASK : amount.value(breakdown.lightningSats)}`}
+                  </Mono>
+                  <Mono style={styles.splitText}>
+                    {`₿ ${hidden ? MASK : amount.value(breakdown.onchainSats)}`}
+                    {breakdown.onchainPendingSats > 0n && !hidden
+                      ? `  ${t('home.pending', { amount: amount.value(breakdown.onchainPendingSats) })}`
+                      : ''}
+                  </Mono>
+                </View>
+              ) : null}
+              <Label>
+                {lastSyncedAt
+                  ? t('home.synced', { time: formatTimestamp(lastSyncedAt.getTime() / 1000) })
+                  : t('home.syncing')}
+                {lastSyncedAt ? null : <Cursor color={colors.textDim} />}
+              </Label>
+            </Panel>
+          </View>
+        </NodeSwipe>
+      </Pressable>
+    ),
+    actions: (
+      <View style={styles.actions}>
+        <View style={styles.action}>
+          <Button
+            label={t('home.receive')}
+            variant="secondary"
+            onPress={() => router.push('/receive')}
+            onLongPress={startEditing}
+          />
+        </View>
+        {showSend ? (
+          <View style={styles.action}>
+            <Button label={t('home.send')} onPress={() => router.push('/send')} onLongPress={startEditing} />
+          </View>
+        ) : null}
+      </View>
+    ),
+    cashu: hide.includes('cashu') ? null : (
+      <Button
+        label={
+          cashu.totalSats > 0n
+            ? `${t('home.cashu')} // ${hidden ? MASK : amount.format(cashu.totalSats)}`
+            : t('home.cashu')
+        }
+        variant="ghost"
+        onPress={() => router.push('/cashu')}
+        onLongPress={startEditing}
+      />
+    ),
+    node:
+      backend?.channels && !hide.includes('channels') ? (
+        <View style={styles.actions}>
+          <View style={styles.action}>
+            <Button
+              label={t('home.channels')}
+              variant="ghost"
+              onPress={() => router.push('/channels')}
+              onLongPress={startEditing}
+            />
+          </View>
+          {backend.routing ? (
+            <View style={styles.action}>
+              <Button
+                label={t('dashboard.short')}
+                variant="ghost"
+                onPress={() => router.push('/dashboard')}
+                onLongPress={startEditing}
+              />
+            </View>
+          ) : null}
+        </View>
+      ) : null,
+    transactions: (
+      <View style={styles.block}>
+        <Pressable onLongPress={startEditing} delayLongPress={500} style={styles.sectionRow}>
+          <Label style={styles.sectionLabel}>
+            {editing && payments.length > 0 ? `${t('home.transactions')} · ${payments.length}` : t('home.transactions')}
+          </Label>
+          {payments.length > 0 && !editing ? (
+            <Pressable onPress={() => router.push('/history')} hitSlop={12}>
+              <Mono style={styles.more}>{fujin ? t('history.showAll') : `[${t('history.showAll')}]`}</Mono>
+            </Pressable>
+          ) : null}
+        </Pressable>
+        {/* While arranging only the heading shows, so every block fits on the screen. */}
+        {editing ? null : payments.length === 0 ? (
+          <Mono style={styles.empty}>{t('home.empty')}</Mono>
+        ) : (
+          payments.slice(0, 20).map((payment) => <PaymentRow key={payment.id} payment={payment} />)
+        )}
+      </View>
+    ),
+  };
+  const blocks: ReorderItem<HomeBlock>[] = homeOrder.flatMap((key) => {
+    const node = blockNodes[key];
+    return node ? [{ key, node }] : [];
+  });
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']} {...swipe.panHandlers}>
       <ScrollView
+        scrollEnabled={!dragging}
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
@@ -81,143 +281,37 @@ export default function Home() {
             {network && network !== 'mainnet' ? (
               <Mono style={[styles.badge, styles.badgeTest]}>{network.toUpperCase()}</Mono>
             ) : null}
-            <Pressable onPress={() => router.push('/scan')} hitSlop={12} accessibilityLabel={t('scan.title')}>
-              {fujin ? <StyleIcon name="scan" color={colors.text} size={26} /> : <Mono style={styles.settings}>[⌗]</Mono>}
-            </Pressable>
-          </View>
-        </View>
-
-        <Pressable
-          onPress={() => router.push('/nodes')}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('nodes.manage')}
-          style={styles.nodeRow}>
-          <Mono style={styles.nodeName} numberOfLines={1}>
-            {`⌁ ${activeNode?.name ?? '—'}`}
-          </Mono>
-          <Mono style={styles.nodeSwitch}>
-            {nodes.length > 1 ? (fujin ? `${nodes.length} ▾` : `[${nodes.length}] ▾`) : '▾'}
-          </Mono>
-        </Pressable>
-
-        <Panel
-          label={t('home.balance')}
-          accent={colors.borderStrong}
-          right={
-            <Pressable
-              onPress={() => update({ hidden: !hidden })}
-              hitSlop={12}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: hidden }}
-              accessibilityLabel={hidden ? t('home.show') : t('home.hide')}>
-              {fujin ? (
-                <StyleIcon name={hidden ? 'eyeOff' : 'eye'} color={colors.textDim} size={22} />
-              ) : (
-                <Mono style={styles.eye}>{hidden ? '[ ○ ]' : '[ ◉ ]'}</Mono>
-              )}
-            </Pressable>
-          }>
-          <View>
-            <Pressable
-              // btc → sat (12 345) → sat with dots (12.345) → btc
-              onPress={() => update({ unit: unit === 'btc' ? 'sat' : unit === 'sat' ? 'satDot' : 'btc' })}
-              accessibilityLabel={t('home.switchUnit')}
-              style={[styles.balanceRow, calculator && styles.balanceRowCalc]}>
-              <Mono style={styles.balance} adjustsFontSizeToFit numberOfLines={1}>
-                {hidden ? MASK : amount.value(balanceSats)}
-              </Mono>
-              <Mono style={styles.unit}>{amount.unitLabel}</Mono>
-            </Pressable>
-            {calculator ? (
-              // Under the eye: opens the calculator disguise.
-              <Pressable
-                onPress={() => update({ calculatorOpen: true })}
-                style={styles.calcButton}
-                hitSlop={12}
-                accessibilityRole="button"
-                accessibilityLabel={t('hide.open')}>
-                {fujin ? (
-                  <StyleIcon name="calculator" color={colors.textDim} size={22} />
-                ) : (
-                  <Mono style={styles.eye}>[ ± ]</Mono>
-                )}
+            {showSend ? (
+              <Pressable onPress={() => router.push('/scan')} hitSlop={12} accessibilityLabel={t('scan.title')}>
+                {fujin ? <StyleIcon name="scan" color={colors.text} size={26} /> : <Mono style={styles.settings}>[⌗]</Mono>}
               </Pressable>
             ) : null}
           </View>
-          {fiat ? <Mono style={styles.fiat}>{hidden ? MASK : fiat}</Mono> : null}
-          {breakdown ? (
-            <View style={styles.split}>
-              <Mono style={styles.splitText}>
-                {`ϟ ${hidden ? MASK : amount.value(breakdown.lightningSats)}`}
-              </Mono>
-              <Mono style={styles.splitText}>
-                {`₿ ${hidden ? MASK : amount.value(breakdown.onchainSats)}`}
-                {breakdown.onchainPendingSats > 0n && !hidden
-                  ? `  ${t('home.pending', { amount: amount.value(breakdown.onchainPendingSats) })}`
-                  : ''}
-              </Mono>
-            </View>
-          ) : null}
-          <Label>
-            {lastSyncedAt
-              ? t('home.synced', { time: formatTimestamp(lastSyncedAt.getTime() / 1000) })
-              : t('home.syncing')}
-            {lastSyncedAt ? null : <Cursor color={colors.textDim} />}
-          </Label>
-        </Panel>
-
-        <View style={styles.actions}>
-          <View style={styles.action}>
-            <Button
-              label={t('home.receive')}
-              variant="secondary"
-              onPress={() => router.push('/receive')}
-            />
-          </View>
-          <View style={styles.action}>
-            <Button label={t('home.send')} onPress={() => router.push('/send')} />
-          </View>
         </View>
 
-        <Button
-          label={
-            cashu.totalSats > 0n
-              ? `${t('home.cashu')} // ${hidden ? MASK : amount.format(cashu.totalSats)}`
-              : t('home.cashu')
-          }
-          variant="ghost"
-          onPress={() => router.push('/cashu')}
-        />
-
-        {backend?.channels ? (
-          <View style={styles.actions}>
-            <View style={styles.action}>
-              <Button label={t('home.channels')} variant="ghost" onPress={() => router.push('/channels')} />
-            </View>
-            {backend.routing ? (
-              <View style={styles.action}>
-                <Button label={t('dashboard.short')} variant="ghost" onPress={() => router.push('/dashboard')} />
-              </View>
-            ) : null}
+        {editing ? (
+          <View style={styles.editBar}>
+            <Mono style={styles.editText} numberOfLines={2}>
+              {t('home.arrangeHint')}
+            </Mono>
+            <Pressable onPress={() => update({ homeOrder: HOME_BLOCKS })} hitSlop={10}>
+              <Mono style={styles.editReset}>{fujin ? t('home.arrangeReset') : `[${t('home.arrangeReset')}]`}</Mono>
+            </Pressable>
+            <Pressable onPress={() => setEditing(false)} hitSlop={10}>
+              <Mono style={styles.editDone}>{fujin ? t('common.done') : `[${t('common.done')}]`}</Mono>
+            </Pressable>
           </View>
         ) : null}
 
-        <View style={styles.sectionRow}>
-          <Label style={styles.sectionLabel}>{t('home.transactions')}</Label>
-          {payments.length > 0 ? (
-            <Pressable onPress={() => router.push('/history')} hitSlop={12}>
-              <Mono style={styles.more}>{fujin ? t('history.showAll') : `[${t('history.showAll')}]`}</Mono>
-            </Pressable>
-          ) : null}
-        </View>
-        {payments.length === 0 ? (
-          <Mono style={styles.empty}>{t('home.empty')}</Mono>
-        ) : (
-          payments.slice(0, 20).map((payment) => <PaymentRow key={payment.id} payment={payment} />)
-        )}
+        <ReorderList
+          items={blocks}
+          editing={editing}
+          gap={space.md}
+          onOrder={onOrder}
+          onDragging={setDragging}
+        />
       </ScrollView>
-      <SideMenu open={menu} onClose={() => setMenu(false)} />
+      <SideMenu open={menu} onClose={() => setMenu(false)} hide={hide} />
     </SafeAreaView>
   );
 }
@@ -275,6 +369,20 @@ const useStyles = makeStyles((colors) =>
     calcButton: { position: 'absolute', top: 0, right: 0, bottom: 0, justifyContent: 'center' },
     balanceRowCalc: { paddingRight: 40 },
 
+    block: { gap: space.md },
+    editBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      paddingVertical: space.sm,
+      paddingHorizontal: space.sm,
+      borderWidth: 1,
+      borderColor: colors.accent,
+      borderRadius: shape.radius,
+    },
+    editText: { flex: 1, fontSize: 12, color: colors.textDim },
+    editReset: { fontFamily: fonts.medium, fontSize: 12, color: colors.textDim },
+    editDone: { fontFamily: fonts.bold, fontSize: 13, color: colors.accent },
     actions: { flexDirection: 'row', gap: space.md },
     action: { flex: 1 },
 

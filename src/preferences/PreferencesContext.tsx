@@ -65,7 +65,36 @@ export type Preferences = {
    * only). 'always' = every payment asks, 'never' = no extra check.
    */
   pinLimit: 'always' | '1000' | '10000' | '100000' | 'never';
+  /** Order of the movable blocks on the home screen (long press to rearrange). */
+  homeOrder: HomeBlock[];
+  /** Per wallet (node id): home screen parts that are hidden, e.g. when strangers pay into it. */
+  homeHide: Record<string, HiddenPart[]>;
 };
+
+/** Movable blocks of the home screen. */
+export type HomeBlock = 'balance' | 'actions' | 'cashu' | 'node' | 'transactions';
+export const HOME_BLOCKS: HomeBlock[] = ['balance', 'actions', 'cashu', 'node', 'transactions'];
+/** Parts of the home screen a wallet can hide. */
+export type HiddenPart = 'send' | 'cashu' | 'channels';
+export const HIDDEN_PARTS: HiddenPart[] = ['send', 'cashu', 'channels'];
+
+/** Keeps known blocks once each and appends blocks a newer version added. */
+function cleanOrder(v: unknown): HomeBlock[] | null {
+  if (!Array.isArray(v)) return null;
+  const known = v.filter((b, i): b is HomeBlock => HOME_BLOCKS.includes(b as HomeBlock) && v.indexOf(b) === i);
+  return [...known, ...HOME_BLOCKS.filter((b) => !known.includes(b))];
+}
+
+function cleanHide(v: unknown): Record<string, HiddenPart[]> | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const out: Record<string, HiddenPart[]> = {};
+  for (const [id, parts] of Object.entries(v as Record<string, unknown>)) {
+    if (!Array.isArray(parts)) continue;
+    const clean = HIDDEN_PARTS.filter((p) => parts.includes(p));
+    if (clean.length) out[id] = clean;
+  }
+  return out;
+}
 
 type PreferencesContextValue = Preferences & {
   loaded: boolean;
@@ -108,6 +137,8 @@ function sanitize(raw: unknown, fallback: Preferences): Preferences {
     pinLimit: (['always', '1000', '10000', '100000', 'never'] as const).includes(v.pinLimit as Preferences['pinLimit'])
       ? (v.pinLimit as Preferences['pinLimit'])
       : fallback.pinLimit,
+    homeOrder: cleanOrder(v.homeOrder) ?? fallback.homeOrder,
+    homeHide: cleanHide(v.homeHide) ?? fallback.homeHide,
   };
 }
 
@@ -136,6 +167,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       notifications: true,
       screenProtection: true,
       pinLimit: '10000',
+      homeOrder: HOME_BLOCKS,
+      homeHide: {},
     };
     // The network routing must be set before anything connects, so it is
     // applied here rather than in an effect (child effects run first).
@@ -180,6 +213,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       notifications: true,
       screenProtection: true,
       pinLimit: '10000',
+      homeOrder: HOME_BLOCKS,
+      homeHide: {},
     };
     const lang = resolveLang(current.language, deviceLanguage);
     // Fujin style: plain sentences instead of the terminal "> " texts.

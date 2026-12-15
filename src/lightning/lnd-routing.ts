@@ -78,11 +78,12 @@ export function createLndRouting(rest: LndRest): RoutingFeatures {
       };
     },
 
-    async forwards(days: number): Promise<ForwardEvent[]> {
-      const end = Math.floor(Date.now() / 1000);
+    async forwards(days: number, endDaysAgo = 0): Promise<ForwardEvent[]> {
+      const end = Math.floor(Date.now() / 1000) - endDaysAgo * 86400;
+      // LND returns the oldest events first: a generous limit keeps the newest ones in.
       const data = await rest<ForwardingHistory>('/v1/switch', {
         method: 'POST',
-        body: { start_time: String(end - days * 86400), end_time: String(end), num_max_events: 1000 },
+        body: { start_time: String(end - days * 86400), end_time: String(end), num_max_events: 20000 },
       });
       return (data.forwarding_events ?? [])
         .map((e) => ({

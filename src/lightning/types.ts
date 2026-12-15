@@ -265,7 +265,8 @@ export type ForwardEvent = {
 export interface RoutingFeatures {
   status(): Promise<NodeStatus>;
   summary(): Promise<RoutingSummary>;
-  forwards(days: number): Promise<ForwardEvent[]>;
+  /** Forwards of `days` days, ending `endDaysAgo` days ago (0 = now), newest first. */
+  forwards(days: number, endDaysAgo?: number): Promise<ForwardEvent[]>;
 }
 
 export interface WalletBackend {

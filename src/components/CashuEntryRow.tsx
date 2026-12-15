@@ -49,7 +49,7 @@ export function CashuEntryRow({ entry }: { entry: CashuEntry }) {
         </Mono>
         <Mono style={styles.meta} numberOfLines={1}>
           {`${formatTimestamp(entry.timestamp)} // ${mintById(entry.mintId)?.name ?? '?'}`}
-          {entry.memo ? ` // ${entry.memo}` : ''}
+          {entry.memo ? ` // ${entry.memo === 'rescan' ? t('cashu.rescanMemo') : entry.memo}` : ''}
         </Mono>
       </View>
       <View style={styles.right}>

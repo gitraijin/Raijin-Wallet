@@ -431,7 +431,7 @@ const nextFrame = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
  * Asks a mint for every signature it ever gave to outputs derived from the
  * current seed, keeps the unspent proofs and moves the counters past them.
  */
-export function restoreFromMint(mint: CashuMint, onProgress?: RestoreProgress): Promise<RestoreResult> {
+export function restoreFromMint(mint: CashuMint, onProgress?: RestoreProgress, memo?: string): Promise<RestoreResult> {
   return locked(async () => {
     const wallet = await walletFor(mint.url);
     const found: Proof[] = [];
@@ -469,18 +469,31 @@ export function restoreFromMint(mint: CashuMint, onProgress?: RestoreProgress): 
       return { url: mint.url, amountSats: 0n, proofs: 0 };
     }
     const { unspent } = await wallet.groupProofsByState(found);
-    await store.addProofs(mint.id, unspent);
-    if (unspent.length > 0) {
+    // Only proofs this device did not hold yet count as found (a rescan sees the known ones too).
+    const known = new Set((await store.loadProofs(mint.id)).map((p) => p.secret));
+    const fresh = unspent.filter((p) => !known.has(p.secret));
+    await store.addProofs(mint.id, fresh);
+    if (fresh.length > 0) {
       await store.addEntry({
         mintId: mint.id,
         kind: 'receive',
         state: 'complete',
-        amount: sats(unspent).toString(),
+        amount: sats(fresh).toString(),
         fee: '0',
-        memo: 'restore',
+        memo: memo ?? 'restore',
       });
     }
     report(1);
-    return { url: mint.url, amountSats: sats(unspent), proofs: unspent.length };
+    return { url: mint.url, amountSats: sats(fresh), proofs: fresh.length };
   });
+}
+
+/**
+ * Reloads one mint: drops spent proofs, settles pending deposits, tokens and
+ * withdrawals, then asks the mint again for every signature it gave this seed
+ * (NUT-09). Ecash whose response got lost (app closed, network gone) comes back.
+ */
+export async function rescanMint(mint: CashuMint, onProgress?: RestoreProgress): Promise<RestoreResult> {
+  await reconcile(mint);
+  return restoreFromMint(mint, onProgress, 'rescan');
 }

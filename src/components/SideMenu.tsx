@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/avatar/Avatar';
 import { Mono } from '@/components/ui';
 import { useMotion } from '@/motion';
-import { useT } from '@/preferences/PreferencesContext';
+import { type HiddenPart, useT } from '@/preferences/PreferencesContext';
 import type { TKey } from '@/i18n';
 import { fonts, isPlain, makeStyles, shape, space, useTheme } from '@/theme';
 import { useWallet } from '@/wallet/WalletContext';
@@ -19,7 +19,16 @@ type Item = { key: TKey; glyph: string; href: Href; show?: boolean };
  * (or the user's own picture). Slides in from the left; tap outside or swipe
  * left to close.
  */
-export function SideMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function SideMenu({
+  open,
+  onClose,
+  hide = [],
+}: {
+  open: boolean;
+  onClose: () => void;
+  /** Parts the active wallet hides on the home screen; the menu leaves them out too. */
+  hide?: HiddenPart[];
+}) {
   const styles = useStyles();
   const { colors, uiStyle } = useTheme();
   const t = useT();
@@ -46,10 +55,10 @@ export function SideMenu({ open, onClose }: { open: boolean; onClose: () => void
     { key: 'nodes.title', glyph: '⌁', href: '/nodes' },
     { key: 'history.title', glyph: '≡', href: '/history' },
     { key: 'contacts.title', glyph: '@', href: '/contacts' },
-    { key: 'home.cashu', glyph: '◎', href: '/cashu' },
-    { key: 'home.channels', glyph: '⇄', href: '/channels', show: !!backend?.channels },
-    { key: 'dashboard.short', glyph: '▦', href: '/dashboard', show: !!backend?.routing },
-    { key: 'scan.title', glyph: '⌗', href: '/scan' },
+    { key: 'home.cashu', glyph: '◎', href: '/cashu', show: !hide.includes('cashu') },
+    { key: 'home.channels', glyph: '⇄', href: '/channels', show: !!backend?.channels && !hide.includes('channels') },
+    { key: 'dashboard.short', glyph: '▦', href: '/dashboard', show: !!backend?.routing && !hide.includes('channels') },
+    { key: 'scan.title', glyph: '⌗', href: '/scan', show: !hide.includes('send') },
     { key: 'backup.title', glyph: '⛁', href: '/backup' },
     { key: 'export.title', glyph: '⇩', href: '/export' },
     { key: 'home.settings', glyph: '⚙', href: '/settings' },

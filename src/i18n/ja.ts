@@ -733,4 +733,8 @@ export const ja: Dict = {
   "homeView.noPinNote": "> アプリPINがないと誰でも再表示できます: セキュリティでPINを設定してください。",
   "homeView.arrange": "並べ替え",
   "homeView.arrangeHint": "> ホームの残高かボタンを長押しし、ブロックを好きな位置にドラッグします。",
+  "gold.title": "金",
+  "gold.oz": "オンス",
+  "gold.kg": "キロ",
+  "gold.price": "> 1 btc ≈ {oz} // {kg}",
 };

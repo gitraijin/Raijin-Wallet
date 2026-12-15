@@ -773,4 +773,8 @@ export const es: Dict = {
   "homeView.noPinNote": "> sin pin de la app cualquiera puede mostrarlo: pon un pin en seguridad.",
   "homeView.arrange": "ordenar",
   "homeView.arrangeHint": "> mantén pulsado el saldo o un botón del inicio y arrastra los bloques donde quieras.",
+  "gold.title": "oro",
+  "gold.oz": "Onzas",
+  "gold.kg": "Kilo",
+  "gold.price": "> 1 btc ≈ {oz} // {kg}",
 };

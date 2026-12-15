@@ -775,6 +775,10 @@ export const en = {
   "homeView.noPinNote": "> without an app pin anyone can show them again: set a pin under security.",
   "homeView.arrange": "arrange",
   "homeView.arrangeHint": "> hold the balance or any button on the home screen, then drag the blocks where you want them.",
+  "gold.title": "gold",
+  "gold.oz": "Ounces",
+  "gold.kg": "Kilo",
+  "gold.price": "> 1 btc ≈ {oz} // {kg}",
 } as const;
 
 export type TKey = keyof typeof en;

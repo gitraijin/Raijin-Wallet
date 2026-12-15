@@ -15,7 +15,8 @@ import { ThemePicker } from '@/components/ThemePicker';
 import { WordmarkPicker } from '@/components/WordmarkPicker';
 import { Button, Chips, Header, Label, Mono, Panel, Screen, Segmented } from '@/components/ui';
 import { type Lang, LANGUAGES } from '@/i18n';
-import { formatTimestamp } from '@/lib/format';
+import { formatTimestamp, SATS_PER_BTC } from '@/lib/format';
+import { formatGold } from '@/preferences/useAmount';
 import {
   FIAT_CURRENCIES,
   type FiatCurrency,
@@ -99,6 +100,26 @@ export default function Settings() {
               ? `${t('settings.priceSource', { source: price.source })}${
                   price.updatedAt ? ` // ${formatTimestamp(price.updatedAt.getTime() / 1000)}` : ''
                 }`
+              : t('settings.priceMissing')}
+          </Mono>
+        ) : null}
+        <Label style={styles.gap}>{t('gold.title')}</Label>
+        <Segmented
+          options={[
+            { value: 'off', label: t('common.off') },
+            { value: 'oz', label: t('gold.oz') },
+            { value: 'kg', label: t('gold.kg') },
+          ]}
+          value={prefs.gold}
+          onChange={(gold) => prefs.update({ gold })}
+        />
+        {prefs.gold !== 'off' ? (
+          <Mono style={styles.dim}>
+            {price.gold
+              ? `${t('gold.price', {
+                  oz: formatGold(SATS_PER_BTC, price.gold.ozPerBtc, 'oz', prefs.lang),
+                  kg: formatGold(SATS_PER_BTC, price.gold.ozPerBtc, 'kg', prefs.lang),
+                })}\n${t('settings.priceSource', { source: price.gold.source })} // ${formatTimestamp(price.gold.updatedAt.getTime() / 1000)}`
               : t('settings.priceMissing')}
           </Mono>
         ) : null}

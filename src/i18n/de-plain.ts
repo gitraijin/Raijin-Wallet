@@ -345,4 +345,6 @@ export const dePlain: Partial<Dict> = {
   "homeView.noPinNote": "Ohne App-PIN kann jeder es wieder einblenden: PIN unter Sicherheit setzen.",
   "homeView.arrange": "Anordnen",
   "homeView.arrangeHint": "Guthaben oder einen Button auf der Startseite gedrückt halten, dann die Blöcke an den gewünschten Platz ziehen.",
+  "gold.title": "Gold",
+  "gold.price": "1 BTC ≈ {oz} · {kg}",
 };

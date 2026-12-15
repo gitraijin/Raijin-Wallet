@@ -733,4 +733,8 @@ export const zh: Dict = {
   "homeView.noPinNote": "> 没有应用 PIN 时任何人都能重新显示：请在安全中设置 PIN。",
   "homeView.arrange": "排列",
   "homeView.arrangeHint": "> 长按主屏幕上的余额或任意按钮，然后把区块拖到想要的位置。",
+  "gold.title": "黄金",
+  "gold.oz": "盎司",
+  "gold.kg": "公斤",
+  "gold.price": "> 1 btc ≈ {oz} // {kg}",
 };

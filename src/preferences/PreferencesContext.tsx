@@ -65,11 +65,15 @@ export type Preferences = {
    * only). 'always' = every payment asks, 'never' = no extra check.
    */
   pinLimit: 'always' | '1000' | '10000' | '100000' | 'never';
+  /** Balance also in gold: troy ounces or kilograms (needs a gold price, see PriceContext). */
+  gold: GoldUnit;
   /** Order of the movable blocks on the home screen (long press to rearrange). */
   homeOrder: HomeBlock[];
   /** Per wallet (node id): home screen parts that are hidden, e.g. when strangers pay into it. */
   homeHide: Record<string, HiddenPart[]>;
 };
+
+export type GoldUnit = 'off' | 'oz' | 'kg';
 
 /** Movable blocks of the home screen. */
 export type HomeBlock = 'balance' | 'actions' | 'cashu' | 'node' | 'transactions';
@@ -137,6 +141,7 @@ function sanitize(raw: unknown, fallback: Preferences): Preferences {
     pinLimit: (['always', '1000', '10000', '100000', 'never'] as const).includes(v.pinLimit as Preferences['pinLimit'])
       ? (v.pinLimit as Preferences['pinLimit'])
       : fallback.pinLimit,
+    gold: v.gold === 'oz' || v.gold === 'kg' || v.gold === 'off' ? v.gold : fallback.gold,
     homeOrder: cleanOrder(v.homeOrder) ?? fallback.homeOrder,
     homeHide: cleanHide(v.homeHide) ?? fallback.homeHide,
   };
@@ -167,6 +172,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       notifications: true,
       screenProtection: true,
       pinLimit: '10000',
+      gold: 'off',
       homeOrder: HOME_BLOCKS,
       homeHide: {},
     };
@@ -213,6 +219,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       notifications: true,
       screenProtection: true,
       pinLimit: '10000',
+      gold: 'off',
       homeOrder: HOME_BLOCKS,
       homeHide: {},
     };

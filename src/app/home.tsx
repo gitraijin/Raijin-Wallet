@@ -44,6 +44,7 @@ export default function Home() {
   const tor = useTorStatus();
   const cashu = useCashu();
   const fiat = amount.fiat(balanceSats);
+  const gold = amount.gold(balanceSats);
   const network = backend?.info.network ?? null;
   const [refreshing, setRefreshing] = useState(false);
   // Parts this wallet hides (e.g. a shop phone that only receives).
@@ -152,6 +153,7 @@ export default function Home() {
                 ) : null}
               </View>
               {fiat ? <Mono style={styles.fiat}>{hidden ? MASK : fiat}</Mono> : null}
+              {gold ? <Mono style={styles.gold}>{hidden ? MASK : gold}</Mono> : null}
               {breakdown ? (
                 <View style={styles.split}>
                   <Mono style={styles.splitText}>
@@ -362,6 +364,7 @@ const useStyles = makeStyles((colors) =>
     },
     unit: { color: colors.textDim, fontSize: 14 },
     fiat: { color: colors.textDim, fontSize: 15 },
+    gold: { color: colors.accent, fontSize: 13 },
     split: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: 2 },
     splitText: { color: colors.textDim, fontSize: 12 },
     eye: { fontFamily: fonts.bold, fontSize: 12, color: colors.textDim },

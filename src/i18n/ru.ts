@@ -733,4 +733,8 @@ export const ru: Dict = {
   "homeView.noPinNote": "> без pin приложения любой может показать снова: задайте pin в разделе безопасность.",
   "homeView.arrange": "упорядочить",
   "homeView.arrangeHint": "> удерживайте баланс или кнопку на главном экране, затем перетащите блоки куда нужно.",
+  "gold.title": "золото",
+  "gold.oz": "Унции",
+  "gold.kg": "Кило",
+  "gold.price": "> 1 btc ≈ {oz} // {kg}",
 };

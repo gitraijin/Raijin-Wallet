@@ -775,4 +775,8 @@ export const de: Dict = {
   "homeView.noPinNote": "> ohne app-pin kann jeder es wieder einblenden: pin unter sicherheit setzen.",
   "homeView.arrange": "anordnen",
   "homeView.arrangeHint": "> guthaben oder einen button auf der startseite gedrückt halten, dann die blöcke an den gewünschten platz ziehen.",
+  "gold.title": "gold",
+  "gold.oz": "Unzen",
+  "gold.kg": "Kilo",
+  "gold.price": "> 1 btc ≈ {oz} // {kg}",
 };

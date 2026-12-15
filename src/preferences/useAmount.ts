@@ -2,14 +2,14 @@ import type { TKey } from '@/i18n';
 import { formatBitcoin, formatFiat, formatSats, parseBitcoin, SATS_PER_BTC, unitLabel } from '@/lib/format';
 
 import { usePreferences } from './PreferencesContext';
-import { usePrice } from './PriceContext';
+import { GRAMS_PER_TROY_OUNCE, usePrice } from './PriceContext';
 
 export const MASK = '••••••';
 
 /** Formatting and parsing of bitcoin amounts in the user's unit and currency. */
 export function useAmount() {
-  const { unit, fiat, hidden, lang } = usePreferences();
-  const { rates } = usePrice();
+  const { unit, fiat, hidden, lang, gold: goldUnit } = usePreferences();
+  const { rates, gold } = usePrice();
   const rate = fiat !== 'off' ? rates?.[fiat] : undefined;
   const label = unitLabel(unit);
 
@@ -28,6 +28,9 @@ export function useAmount() {
     /** "≈ 12,34 €", or null without a currency or price. */
     fiat: (sats: bigint) =>
       fiat !== 'off' && rate !== undefined ? `≈ ${formatFiat(sats, rate, fiat, lang)}` : null,
+    /** "≈ 0,1604 oz" / "≈ 0,004988 kg" of gold, or null when off or no price yet. */
+    gold: (sats: bigint) =>
+      goldUnit !== 'off' && gold ? `≈ ${formatGold(sats, gold.ozPerBtc, goldUnit, lang)}` : null,
     parse: (input: string) => parseBitcoin(input, unit),
     keyboardType: unit === 'btc' ? ('decimal-pad' as const) : ('number-pad' as const),
     placeholder: unit === 'btc' ? '0.00000000' : '0',
@@ -45,4 +48,12 @@ export function useAmount() {
     /** Sats as a plain fiat number for an input field: "12.50". */
     fiatInput: (sats: bigint) => (rate === undefined ? '' : ((Number(sats) / Number(SATS_PER_BTC)) * rate).toFixed(2)),
   };
+}
+
+/** Sats as gold: troy ounces or kilograms, four significant digits. */
+export function formatGold(sats: bigint, ozPerBtc: number, unit: 'oz' | 'kg', locale: string): string {
+  const oz = (Number(sats) / Number(SATS_PER_BTC)) * ozPerBtc;
+  const value = unit === 'oz' ? oz : (oz * GRAMS_PER_TROY_OUNCE) / 1000;
+  const text = new Intl.NumberFormat(locale, { maximumSignificantDigits: 4 }).format(value);
+  return `${text} ${unit} Au`;
 }

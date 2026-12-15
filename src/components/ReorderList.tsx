@@ -73,18 +73,21 @@ export function ReorderList<K extends string>({
                   <View style={styles.gripLine} />
                   <View style={styles.gripLine} />
                 </View>
-                {item.onSwap ? (
-                  <View style={styles.swapBox} pointerEvents="box-none">
-                    <Pressable
-                      onPress={item.onSwap}
-                      hitSlop={10}
-                      accessibilityRole="button"
-                      accessibilityLabel={item.swapLabel}
-                      style={({ pressed }) => [styles.swap, pressed && { opacity: 0.6 }]}>
-                      <Mono style={styles.swapText}>⇄</Mono>
-                    </Pressable>
-                  </View>
-                ) : null}
+              </View>
+            ) : null}
+            {editing && item.onSwap ? (
+              // A sibling on top of the drag area, not inside it: otherwise the drag area takes
+              // over at the first pixel a finger moves and the tap never arrives.
+              <View style={styles.swapBox} pointerEvents="box-none">
+                <Pressable
+                  onPress={item.onSwap}
+                  hitSlop={12}
+                  pressRetentionOffset={24}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.swapLabel}
+                  style={({ pressed }) => [styles.swap, pressed && { opacity: 0.6, transform: [{ scale: 0.92 }] }]}>
+                  <Mono style={styles.swapText}>⇄</Mono>
+                </Pressable>
               </View>
             ) : null}
           </Animated.View>
@@ -135,6 +138,8 @@ const useStyles = makeStyles((colors) =>
       borderRadius: shape.radius,
     },
     handle: {
+      zIndex: 11,
+      elevation: 11,
       borderWidth: 1,
       borderStyle: 'dashed',
       borderColor: colors.borderStrong,
@@ -144,11 +149,22 @@ const useStyles = makeStyles((colors) =>
       paddingRight: 6,
     },
     grip: { gap: 3, padding: 4, opacity: 0.8 },
-    swapBox: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
+    // Android sorts touches by elevation: both layers must sit above elevated buttons in the block.
+    swapBox: {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      left: 0,
+      right: 0,
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: 12,
+      elevation: 12,
+    },
     swap: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: colors.accent,

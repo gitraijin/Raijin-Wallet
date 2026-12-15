@@ -5,10 +5,12 @@ import { getRandomBytes } from 'expo-crypto';
 
 import * as SecureStore from '@/lib/secure-store';
 import { notifyStorageReplaced } from '@/lib/storage-namespace';
+import { parseOnchainUri } from '@/onchain/keys';
 
 /**
  * Encrypted backup of everything Raijin stores: node connections, Cashu
- * (seed, proofs, history), contacts, payment notes, preferences, theme.
+ * (seed, proofs, history), on-chain wallets with their own words, contacts,
+ * payment notes, preferences, theme.
  * Not included: the app PIN, the duress PIN, biometrics (device-bound).
  *
  * Format (JSON file): scrypt(password) → 32-byte key, XChaCha20-Poly1305
@@ -52,14 +54,30 @@ const STATIC_KEYS = [
 /** All keys that currently hold data worth backing up. */
 async function collectEntries(): Promise<Record<string, string>> {
   const entries: Record<string, string> = {};
-  const read = async (key: string) => {
+  const read = async (key: string): Promise<string | null> => {
     const value = await SecureStore.getItemAsync(key);
     if (value !== null) entries[key] = value;
+    return value;
   };
   for (const key of STATIC_KEYS) await read(key);
   try {
     const index = JSON.parse(entries['raijin.nodes.v1'] ?? '{}') as { nodes?: { id: string }[] };
-    for (const node of index.nodes ?? []) await read(`raijin.node.${node.id}.uri`);
+    for (const node of index.nodes ?? []) {
+      const uri = await read(`raijin.node.${node.id}.uri`);
+      // An own-word on-chain wallet keeps its words nowhere else on the
+      // device; without them the restored wallet could not be used.
+      if (!uri) continue;
+      try {
+        const keys = parseOnchainUri(uri);
+        if (keys.kind === 'own') {
+          await read(`raijin.onchain.own.${keys.id}.words`);
+          await read(`raijin.onchain.own.${keys.id}.passphrase`);
+          await read(`raijin.onchain.own.${keys.id}.backedUp`);
+        }
+      } catch {
+        // Not an on-chain connection: nothing more to read.
+      }
+    }
   } catch {}
   try {
     const mints = JSON.parse(entries['raijin.cashu.mints.v1'] ?? '[]') as { id: string }[];
@@ -118,7 +136,7 @@ export async function createBackup(
   return { json: JSON.stringify(file, null, 2), entries: Object.keys(entries).length };
 }
 
-export type BackupInfo = { createdAt: string; keys: string[]; nodes: number; mints: number; hasSeed: boolean };
+export type BackupInfo = { createdAt: string; keys: string[]; nodes: number; mints: number; ownWallets: number; hasSeed: boolean };
 
 /** Decrypts and checks a backup without writing anything. */
 export async function openBackup(
@@ -161,6 +179,7 @@ export async function openBackup(
       keys,
       nodes: count('raijin.nodes.v1'),
       mints: count('raijin.cashu.mints.v1'),
+      ownWallets: keys.filter((k) => /^raijin\.onchain\.own\.[a-z0-9]+\.words$/.test(k)).length,
       hasSeed: 'raijin.cashu.seed.v1' in entries,
     },
     entries,

@@ -24,7 +24,7 @@ A second PIN opens a **completely separate, empty wallet**.
 
 `src/backup/backup.ts`
 
-- **Contents:** nodes and connection strings, settings, theme, contacts, payment notes, Cashu (mints, proofs, history, seed, counters). Not included: PIN, duress PIN, biometrics.
+- **Contents:** nodes and connection strings, settings, theme, contacts, payment notes, Cashu (mints, proofs, history, seed, counters), on-chain wallets with their own words (+ optional passphrase). Not included: PIN, duress PIN, biometrics.
 - **Crypto:** `scrypt` (N = 2^15, r = 8, p = 1, 16-byte salt) → 32-byte key; XChaCha20-Poly1305 with a random 24-byte nonce (`@noble/ciphers`, `@noble/hashes`). The file header (format, KDF parameters, nonce, date) is authenticated as AAD. Password: at least 10 characters.
 - **Restore merges** instead of overwriting: nodes, mints, contacts and history are united by id, proofs are united (no ecash is lost), counters take the maximum (never backwards), local notes win. If the device has *different* Cashu words, restore stops before changing anything.
 

@@ -157,6 +157,7 @@ function Restore() {
             <InfoRow k={t('backup.date')} v={formatTimestamp(Math.floor(Date.parse(opened.info.createdAt) / 1000))} />
             <InfoRow k={t('nodes.title')} v={String(opened.info.nodes)} />
             <InfoRow k={t('cashu.mints')} v={String(opened.info.mints)} />
+            <InfoRow k={t('backup.ownWallets')} v={String(opened.info.ownWallets)} />
             <InfoRow k={t('seed.title')} v={opened.info.hasSeed ? t('common.yes') : t('common.no')} />
             <InfoRow k={t('backup.entries')} v={String(opened.info.keys.length)} />
           </Panel>

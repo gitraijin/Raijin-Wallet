@@ -39,3 +39,21 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## GitHub releases
+
+The `v<version>` tag is the release: pushing it runs `.github/workflows/desktop.yml`,
+which builds the desktop packages and publishes them to the GitHub release
+(with the `latest*.yml` files electron-updater needs — that is the app's
+auto-update source). After the run, add the Android APK to the same release:
+
+```sh
+git tag v<version> && git push origin v<version>   # CI creates the release
+# after the run succeeded and the files are collected in raijinhub-site:
+scripts/publish-release.sh <version> ~/claude/raijinhub-site/downloads/raijin-wallet-<version>-android-arm64.apk
+```
+
+`scripts/publish-release.sh <version> <file>...` uploads to the existing
+release (or creates it when missing) with a fresh PGP-signed `SHA256SUMS` of
+exactly those files. `TARGET=<commit>` points the tag at a commit when
+creating it manually. The Zapstore publish (`zsp publish`) stays separate.

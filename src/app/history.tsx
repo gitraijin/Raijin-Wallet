@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PaymentRow } from '@/components/PaymentRow';
+import { Loading } from '@/components/Mascot';
 import { Button, Chips, ErrorText, Header, Input, Mono } from '@/components/ui';
 import type { WalletPayment } from '@/lightning';
 import { errorMessage } from '@/lib/format';
 import { loadNotes, onNotesChange } from '@/lib/notes';
 import { usePreferences } from '@/preferences/PreferencesContext';
-import { makeStyles, space, useTheme } from '@/theme';
+import { makeStyles, space } from '@/theme';
 import { useWallet } from '@/wallet/WalletContext';
 
 type Filter = 'all' | 'in' | 'out' | 'lightning' | 'onchain' | 'pending';
@@ -16,7 +17,6 @@ type Filter = 'all' | 'in' | 'out' | 'lightning' | 'onchain' | 'pending';
 /** Complete history, loaded page by page, with filters, search and notes. */
 export default function History() {
   const styles = useStyles();
-  const { colors } = useTheme();
   const { t } = usePreferences();
   const { backend, payments: recent } = useWallet();
   const [items, setItems] = useState<WalletPayment[]>([]);
@@ -125,7 +125,7 @@ export default function History() {
         ListEmptyComponent={loading ? undefined : <Mono style={styles.dim}>{t('home.empty')}</Mono>}
         ListFooterComponent={
           loading ? (
-            <ActivityIndicator color={colors.accent} style={styles.footer} />
+            <Loading />
           ) : !done && cursor ? (
             <Button label={t('history.more')} variant="ghost" onPress={() => loadMore(cursor)} />
           ) : (

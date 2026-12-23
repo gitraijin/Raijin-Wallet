@@ -795,4 +795,8 @@ export const es: Dict = {
   "homeView.txCountHint": "> menos filas mantienen a mano los bloques bajo la lista (p. ej. el saldo). todas siguen en \"todas\".",
   "home.swap": "Intercambiar botones",
   "home.arrangeHintSwap": "> arrastra bloques · ⇄ intercambia dos botones",
+  "mascot.title": "mascota",
+  "mascot.hint": "> el pequeño dios del trueno toca los tambores mientras la cartera se recarga. desactivada: el indicador normal del sistema.",
+  "mascot.on": "Activar mascota",
+  "mascot.off": "Desactivar mascota",
 };

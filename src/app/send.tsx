@@ -24,7 +24,7 @@ import { errorMessage, truncateMiddle } from '@/lib/format';
 import type { QuoteDetail, SendQuote, SendResult } from '@/lightning';
 import { usePreferences } from '@/preferences/PreferencesContext';
 import { useAmount } from '@/preferences/useAmount';
-import { fonts, makeStyles, space, useTheme } from '@/theme';
+import { fonts, makeStyles, shape, space, useTheme } from '@/theme';
 import { useWallet } from '@/wallet/WalletContext';
 import { isCashuToken } from '@/cashu/wallet';
 import { HoldButton } from '@/motion/HoldButton';
@@ -383,7 +383,7 @@ const useStyles = makeStyles((colors) =>
     // The label may wrap (it is long for invoices without amount); the switch keeps its width.
     labelText: { flex: 1 },
     switchBox: { flexShrink: 0, flexDirection: 'row', gap: space.xs },
-    switchChip: { borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.sm, paddingVertical: 4 },
+    switchChip: { borderWidth: 1, borderRadius: shape.pill, borderColor: colors.border, paddingHorizontal: space.sm, paddingVertical: 4 },
     switch: { color: colors.textDim, fontSize: 12 },
     switchOn: { color: colors.primary, fontFamily: fonts.bold },
     result: { flex: 1, justifyContent: 'center', gap: space.md },

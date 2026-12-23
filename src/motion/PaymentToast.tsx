@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Mono } from '@/components/ui';
 import { usePreferences } from '@/preferences/PreferencesContext';
 import { MASK, useAmount } from '@/preferences/useAmount';
-import { fonts, makeStyles, space, useTheme } from '@/theme';
+import { fonts, makeStyles, shape, space, useTheme } from '@/theme';
 
 import { useHaptics, useMotion } from './index';
 import { onPaymentReceived, type ReceivedPayment } from './payments';
@@ -100,6 +100,7 @@ const useStyles = makeStyles((colors) =>
     wrap: { position: 'absolute', left: space.md, right: space.md, zIndex: 1000 },
     toast: {
       borderWidth: 1,
+      borderRadius: shape.radius,
       backgroundColor: colors.surface,
       padding: space.md,
       gap: 2,

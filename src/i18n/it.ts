@@ -795,4 +795,8 @@ export const it: Dict = {
   "homeView.txCountHint": "> meno righe tengono a portata i blocchi sotto la lista (es. il saldo). tutte restano in \"tutte\".",
   "home.swap": "Scambia pulsanti",
   "home.arrangeHintSwap": "> trascina i blocchi · ⇄ scambia due pulsanti",
+  "mascot.title": "mascotte",
+  "mascot.hint": "> il piccolo dio del tuono suona i tamburi mentre il wallet si ricarica. disattivata: il semplice indicatore di sistema.",
+  "mascot.on": "Attiva mascotte",
+  "mascot.off": "Disattiva mascotte",
 };

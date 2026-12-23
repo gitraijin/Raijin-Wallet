@@ -75,7 +75,7 @@ function channels(): Channel[] {
     capacitySats: 2_000_000n,
     localSats: BigInt(400_000 + i * 250_000),
     remoteSats: BigInt(1_600_000 - i * 250_000),
-    private: false,
+    private: i === 3,
     chanId: String(900_000_000_000 + i),
   }));
 }

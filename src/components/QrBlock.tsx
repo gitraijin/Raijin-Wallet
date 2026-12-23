@@ -11,7 +11,7 @@ import { BitcoinLogo, LightningLogo } from '@/components/QrLogos';
 import { StyleIcon } from '@/components/StyleIcon';
 import { Mono } from '@/components/ui';
 import { usePreferences, useT } from '@/preferences/PreferencesContext';
-import { fonts, makeStyles, space, useTheme } from '@/theme';
+import { fonts, makeStyles, onWhite, space, useTheme } from '@/theme';
 
 // Fixed, theme-independent colors: scanners need dark modules on a light background.
 const QR_DARK = '#07080B';
@@ -30,6 +30,7 @@ function qrKind(value: string, uri?: string): 'bitcoin' | 'lightning' | 'other' 
 /** Middle of the code: the user's own picture, else Bitcoin/Lightning logo, else the Raijin mark. */
 function CenterLogo({ value, uri }: { value: string; uri?: string }) {
   const avatar = useAvatar();
+  const { colors } = useTheme();
   const inner = LOGO - 8;
   if (avatar) {
     return <Image source={{ uri: avatar }} style={{ width: inner, height: inner, borderRadius: inner / 2 }} contentFit="cover" autoplay />;
@@ -37,7 +38,7 @@ function CenterLogo({ value, uri }: { value: string; uri?: string }) {
   const kind = qrKind(value, uri);
   if (kind === 'bitcoin') return <BitcoinLogo size={inner} />;
   if (kind === 'lightning') return <LightningLogo size={inner} />;
-  return <BrandMark size={inner - 4} />;
+  return <BrandMark size={inner - 4} color={onWhite(colors.primary)} />;
 }
 
 /**

@@ -7,7 +7,7 @@ import {
   fonts,
   makeStyles,
   readableOn,
-  space,
+  shape, space,
   type Theme,
   THEME_ORDER,
   type ThemeName,
@@ -176,7 +176,7 @@ function ThemePreview({
         <View style={[styles.miniButton, { backgroundColor: primary, borderColor: primary }]} />
       </View>
       <Mono style={[styles.name, { color: selected ? primary : c.text }]}>
-        {selected ? `> ${theme.label}` : theme.label}
+        {selected && shape.radius === 0 ? `> ${theme.label}` : theme.label}
       </Mono>
     </Pressable>
   );
@@ -187,15 +187,15 @@ const useStyles = makeStyles((colors) =>
     wrap: { gap: space.sm },
     hint: { color: colors.textDim, fontSize: 12, lineHeight: 18 },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-    tile: { width: '48%', borderWidth: 2, padding: space.sm, gap: 6 },
-    miniPanel: { borderWidth: 1, padding: 6, gap: 4 },
+    tile: { width: '48%', borderWidth: 2, borderRadius: Math.min(shape.radius, 16), padding: space.sm, gap: 6 },
+    miniPanel: { borderWidth: 1, borderRadius: shape.radius / 3, padding: 6, gap: 4 },
     miniLine: { height: 3 },
     miniBalance: { fontFamily: fonts.bold, fontSize: 14 },
     miniButtons: { flexDirection: 'row', gap: 4 },
-    miniButton: { flex: 1, height: 10, borderWidth: 1 },
+    miniButton: { flex: 1, height: 10, borderWidth: 1, borderRadius: shape.pill },
     name: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 1 },
     accents: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-    accent: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.borderStrong },
+    accent: { width: 34, height: 34, borderRadius: shape.pill, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.borderStrong },
     accentDefault: { borderColor: colors.borderStrong },
     accentDefaultText: { fontFamily: fonts.bold, color: colors.textDim },
     accentSelected: { borderColor: colors.text },

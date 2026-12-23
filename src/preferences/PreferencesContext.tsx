@@ -41,6 +41,8 @@ export type Preferences = {
   torAll: boolean;
   /** Animations: follow the system's "reduce motion" (auto), always, or never. */
   motion: 'auto' | 'on' | 'off';
+  /** The drumming mascot while reloading and loading; off = the system's spinner. */
+  mascot: boolean;
   /** CRT scanline overlay in dark themes. */
   scanlines: boolean;
   /** Vibration feedback on payments and confirmations. */
@@ -132,6 +134,7 @@ function sanitize(raw: unknown, fallback: Preferences): Preferences {
     hidden: typeof v.hidden === 'boolean' ? v.hidden : fallback.hidden,
     torAll: typeof v.torAll === 'boolean' ? v.torAll : fallback.torAll,
     motion: v.motion === 'on' || v.motion === 'off' || v.motion === 'auto' ? v.motion : fallback.motion,
+    mascot: typeof v.mascot === 'boolean' ? v.mascot : fallback.mascot,
     scanlines: typeof v.scanlines === 'boolean' ? v.scanlines : fallback.scanlines,
     haptics: typeof v.haptics === 'boolean' ? v.haptics : fallback.haptics,
     shakeToHide: typeof v.shakeToHide === 'boolean' ? v.shakeToHide : fallback.shakeToHide,
@@ -176,6 +179,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       hidden: false,
       torAll: false,
       motion: 'auto',
+      mascot: true,
       scanlines: false,
       haptics: true,
       shakeToHide: true,
@@ -226,6 +230,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       hidden: false,
       torAll: false,
       motion: 'auto',
+      mascot: true,
       scanlines: false,
       haptics: true,
       shakeToHide: true,

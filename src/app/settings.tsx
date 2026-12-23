@@ -6,6 +6,7 @@ import { Linking, View, StyleSheet } from 'react-native';
 import { AppIconPicker } from '@/components/AppIconPicker';
 import { ElectrumPanel } from '@/components/ElectrumPanel';
 import { HomeViewPanel } from '@/components/HomeViewPanel';
+import { Mascot } from '@/components/Mascot';
 import { PicturePanel } from '@/components/PicturePanel';
 import { SilentPaymentsPanel } from '@/components/SilentPaymentsPanel';
 import { ProgressBar } from '@/motion/ProgressBar';
@@ -30,7 +31,7 @@ import { useSecurity } from '@/security/SecurityContext';
 import { makeStyles, space } from '@/theme';
 import { useWallet } from '@/wallet/WalletContext';
 
-const SOURCE_URL = 'https://github.com/'; // TODO: set once the public repository exists
+const SOURCE_URL = 'https://github.com/gitraijin/Raijin-Wallet';
 
 export default function Settings() {
   const styles = useStyles();
@@ -331,6 +332,18 @@ function MotionPanel() {
         onChange={(motion) => prefs.update({ motion })}
       />
       <Mono style={styles.dim}>{t('motion.autoHint')}</Mono>
+      <Info k={t('mascot.title')} v={prefs.mascot ? t('common.on') : t('common.off')} />
+      {prefs.mascot ? (
+        <View style={styles.mascot}>
+          <Mascot width={88} running />
+        </View>
+      ) : null}
+      <Mono style={styles.dim}>{t('mascot.hint')}</Mono>
+      <Button
+        label={prefs.mascot ? t('mascot.off') : t('mascot.on')}
+        variant="ghost"
+        onPress={() => prefs.update({ mascot: !prefs.mascot })}
+      />
       <Info k={t('motion.scanlines')} v={prefs.scanlines ? t('common.on') : t('common.off')} />
       <Button
         label={prefs.scanlines ? t('motion.scanlinesOff') : t('motion.scanlinesOn')}
@@ -425,6 +438,7 @@ const useStyles = makeStyles((colors) =>
   StyleSheet.create({
     dim: { color: colors.textDim, fontSize: 12 },
     gap: { marginTop: space.sm },
+    mascot: { alignItems: 'center', paddingVertical: space.sm },
     info: {
       flexDirection: 'row',
       justifyContent: 'space-between',

@@ -8,7 +8,7 @@ import { markOwnBackedUp, ownWords, parseOnchainUri } from '@/onchain/keys';
 import { useT } from '@/preferences/PreferencesContext';
 import { useSensitiveScreen } from '@/security/PrivacyGuard';
 import { useSecurity } from '@/security/SecurityContext';
-import { fonts, makeStyles, space, useTheme } from '@/theme';
+import { fonts, makeStyles, shape, space, useTheme } from '@/theme';
 
 /** Shows the own recovery words of an on-chain wallet (?own=<id> or ?node=<node id>). */
 export default function OnchainWords() {
@@ -77,7 +77,7 @@ const useStyles = makeStyles((colors) =>
     block: { gap: space.md },
     hint: { color: colors.textDim, fontSize: 13, lineHeight: 19 },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-    word: { width: '31%', flexDirection: 'row', gap: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingVertical: 8, paddingHorizontal: 8 },
+    word: { width: '31%', flexDirection: 'row', gap: 6, borderWidth: shape.soft ? 0 : 1, borderRadius: Math.min(shape.radius, 14), borderColor: colors.border, backgroundColor: colors.surface, paddingVertical: 8, paddingHorizontal: 8 },
     index: { color: colors.textFaint, fontSize: 11 },
     wordText: { fontFamily: fonts.bold, fontSize: 13 },
   }),

@@ -1,9 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, View, StyleSheet } from 'react-native';
+import { Pressable, View, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CashuEntryRow } from '@/components/CashuEntryRow';
+import { RefreshScroll } from '@/components/RefreshScroll';
 import { Button, Header, Label, Mono, Panel } from '@/components/ui';
 import { useCashu } from '@/cashu/CashuContext';
 import { isBackedUp } from '@/cashu/seed';
@@ -21,7 +22,6 @@ export default function Cashu() {
   const { t, hidden } = usePreferences();
   const amount = useAmount();
   const { loaded, mints, balances, totalSats, history, selectedMint, selectMint, sync, reload } = useCashu();
-  const [refreshing, setRefreshing] = useState(false);
   // Reload from the mint: which mint (or 'all') runs, its progress, and what came back.
   const [rescanning, setRescanning] = useState<string | null>(null);
   const [rescanProgress, setRescanProgress] = useState(0);
@@ -37,12 +37,6 @@ export default function Cashu() {
       };
     }, []),
   );
-
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    await sync();
-    setRefreshing(false);
-  }, [sync]);
 
   // Settle pending deposits and sent tokens whenever the screen opens.
   useEffect(() => {
@@ -88,9 +82,7 @@ export default function Cashu() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}>
+      <RefreshScroll onRefresh={sync} contentContainerStyle={styles.content}>
         <Header title="cashu" />
 
         <Panel label={t('cashu.balance')} accent={colors.borderStrong}>
@@ -195,7 +187,7 @@ export default function Cashu() {
         ) : (
           history.map((entry) => <CashuEntryRow key={entry.id} entry={entry} />)
         )}
-      </ScrollView>
+      </RefreshScroll>
     </SafeAreaView>
   );
 }

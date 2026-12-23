@@ -1,7 +1,8 @@
 import { Redirect, router } from 'expo-router';
-import { ActivityIndicator, View, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 
 import { Logo } from '@/components/brand';
+import { Loading } from '@/components/Mascot';
 import { Button, ErrorText, Mono, Screen } from '@/components/ui';
 import { makeStyles, space, useTheme } from '@/theme';
 import { useT } from '@/preferences/PreferencesContext';
@@ -46,7 +47,7 @@ export default function Index() {
                 text={status === 'connecting' && activeNode ? t('boot.node', { name: activeNode.name }) : t('boot.keystore')}
               />
             )}
-            <ActivityIndicator color={colors.accent} style={styles.spinner} />
+            <Loading />
           </View>
         )}
       </View>

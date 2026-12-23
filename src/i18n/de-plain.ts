@@ -361,4 +361,8 @@ export const dePlain: Partial<Dict> = {
   "homeView.txCount": "Transaktionen auf der Startseite",
   "homeView.txCountHint": "Weniger Zeilen halten Blöcke unter der Liste (z. B. das Guthaben) erreichbar. Alle bleiben unter „Alle“.",
   "home.arrangeHintSwap": "Blöcke ziehen · ⇄ tauscht zwei Buttons",
+  "mascot.title": "Maskottchen",
+  "mascot.hint": "Der kleine Donnergott trommelt, während die Wallet neu lädt. Aus: die schlichte Ladeanzeige des Systems.",
+  "mascot.on": "Maskottchen einschalten",
+  "mascot.off": "Maskottchen ausschalten",
 };

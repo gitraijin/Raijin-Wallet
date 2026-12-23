@@ -27,6 +27,7 @@ export type ThemeColors = {
 
 export type ThemeName =
   | 'nostr'
+  | 'raiu'
   | 'mono'
   | 'monoLight'
   | 'terminal'
@@ -43,8 +44,6 @@ export type Theme = {
   label: string;
   dark: boolean;
   colors: ThemeColors;
-  /** Color of the Raijin mark in the app; default Bitcoin orange (brand.mark). */
-  mark?: string;
 };
 
 export const themes: Record<ThemeName, Theme> = {
@@ -67,13 +66,32 @@ export const themes: Record<ThemeName, Theme> = {
       onPrimary: '#FFFFFF',
     },
   },
+  // 雷雨, a thunderstorm: rain-blue night, lightning yellow, the blue of the sky behind it.
+  raiu: {
+    name: 'raiu',
+    label: 'Raiu',
+    dark: true,
+    colors: {
+      bg: '#0B111E',
+      surface: '#151E30',
+      border: '#24314A',
+      borderStrong: '#3A4C6C',
+      text: '#E9EFFA',
+      textDim: '#93A3C0',
+      textFaint: '#566685',
+      primary: '#FFD84A',
+      accent: '#6FC3FF',
+      danger: '#FF5C7A',
+      success: '#5FE3A1',
+      onPrimary: '#141002',
+    },
+  },
   // Black and white; color only where it carries meaning: Bitcoin/Lightning
   // (accent), incoming (success) and errors (danger).
   mono: {
     name: 'mono',
     label: 'Mono',
     dark: true,
-    mark: '#FFFFFF',
     colors: {
       bg: '#000000',
       surface: '#121212',
@@ -93,7 +111,6 @@ export const themes: Record<ThemeName, Theme> = {
     name: 'monoLight',
     label: 'Mono Light',
     dark: false,
-    mark: '#000000',
     colors: {
       bg: '#FFFFFF',
       surface: '#F2F2F2',
@@ -268,6 +285,7 @@ export const DEFAULT_THEME: ThemeName = 'nostr';
 /** Order in the theme picker: dark themes first. */
 export const THEME_ORDER: ThemeName[] = [
   'nostr',
+  'raiu',
   'mono',
   'terminal',
   'matrix',
@@ -303,19 +321,31 @@ export const ACCENT_COLORS = [
   '#A2845E',
 ] as const;
 
+/** `a` with a share `t` (0 to 1) of `b`. */
+export function mixHex(a: string, b: string, t: number): string {
+  const ch = (hex: string, i: number) => parseInt(hex.replace('#', '').slice(i, i + 2), 16);
+  const mixed = [0, 2, 4].map((i) => Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t).toString(16).padStart(2, '0'));
+  return `#${mixed.join('')}`.toUpperCase();
+}
+
 /** Black or white text, whichever reads better on `hex`. */
 export function readableOn(hex: string): string {
+  return luminance(hex) > 0.4 ? '#000000' : '#FFFFFF';
+}
+
+/** `hex` for a logo on white (QR codes): light colors are darkened until they can be seen. */
+export function onWhite(hex: string): string {
+  let color = hex;
+  while (luminance(color) > 0.45) color = mixHex(color, '#000000', 0.12);
+  return color;
+}
+
+function luminance(hex: string): number {
   const v = hex.replace('#', '');
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(v.slice(i, i + 2), 16) / 255);
   const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  const luminance = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-  return luminance > 0.4 ? '#000000' : '#FFFFFF';
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
-
-/** Color of the Raijin mark (horned oni head). Fixed across themes. */
-export const brand = {
-  mark: '#F7931A', // Bitcoin orange
-} as const;
 
 /**
  * UI style: 'terminal' is Raijin's own look (JetBrains Mono, square,

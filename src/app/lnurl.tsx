@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, View, StyleSheet } from 'react-native';
+import { Linking, View, StyleSheet } from 'react-native';
 
+import { Loading } from '@/components/Mascot';
 import { Button, ErrorText, Header, InfoRow, Input, Label, Mono, Panel, Screen } from '@/components/ui';
 import type { TKey } from '@/i18n';
 import { errorMessage } from '@/lib/format';
@@ -26,7 +27,6 @@ import { usePaymentAuth } from '@/security/usePaymentAuth';
 /** LNURL-pay, Lightning address and LNURL-withdraw. Opened from the send screen. */
 export default function Lnurl() {
   const styles = useStyles();
-  const { colors } = useTheme();
   const { value } = useLocalSearchParams<{ value: string }>();
   const t = useT();
   const [request, setRequest] = useState<LnurlRequest | null>(null);
@@ -56,7 +56,7 @@ export default function Lnurl() {
       ) : (
         <View style={styles.block}>
           <Mono style={styles.hint}>{t('lnurl.resolving')}</Mono>
-          <ActivityIndicator color={colors.accent} style={styles.spinner} />
+          <Loading />
         </View>
       )}
     </Screen>

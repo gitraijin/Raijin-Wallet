@@ -6,7 +6,7 @@ import type { Utxo } from '@/lightning';
 import { errorMessage, truncateMiddle } from '@/lib/format';
 import { usePreferences } from '@/preferences/PreferencesContext';
 import { useAmount } from '@/preferences/useAmount';
-import { fonts, makeStyles, space, useTheme } from '@/theme';
+import { fonts, makeStyles, shape, space, useTheme } from '@/theme';
 import { useWallet } from '@/wallet/WalletContext';
 
 /**
@@ -83,6 +83,7 @@ const useStyles = makeStyles((colors) =>
       alignItems: 'center',
       gap: space.sm,
       borderWidth: 1,
+      borderRadius: Math.min(shape.radius, 14),
       borderColor: colors.border,
       padding: space.sm,
     },

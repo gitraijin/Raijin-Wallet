@@ -755,4 +755,8 @@ export const ja: Dict = {
   "homeView.txCountHint": "> 件数を減らすと、一覧の下のブロック(残高など)に届きやすくなります。すべての取引は「すべて」にあります。",
   "home.swap": "ボタンを入れ替え",
   "home.arrangeHintSwap": "> ブロックをドラッグ · ⇄ で2つのボタンを入れ替え",
+  "mascot.title": "マスコット",
+  "mascot.hint": "> ウォレットの再読み込み中、小さな雷神が太鼓を叩きます。オフ: システム標準の読み込み表示。",
+  "mascot.on": "マスコットをオン",
+  "mascot.off": "マスコットをオフ",
 };

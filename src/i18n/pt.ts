@@ -795,4 +795,8 @@ export const pt: Dict = {
   "homeView.txCountHint": "> menos linhas mantêm ao alcance os blocos abaixo da lista (ex. o saldo). todas ficam em \"todas\".",
   "home.swap": "Trocar botões",
   "home.arrangeHintSwap": "> arrasta blocos · ⇄ troca dois botões",
+  "mascot.title": "mascote",
+  "mascot.hint": "> o pequeno deus do trovão toca tambor enquanto a carteira recarrega. desligada: o indicador simples do sistema.",
+  "mascot.on": "Ativar mascote",
+  "mascot.off": "Desativar mascote",
 };

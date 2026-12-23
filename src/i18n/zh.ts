@@ -755,4 +755,8 @@ export const zh: Dict = {
   "homeView.txCountHint": "> 行数少一些，列表下方的区块（如余额）更容易够到。全部交易仍在“全部”中。",
   "home.swap": "交换按钮",
   "home.arrangeHintSwap": "> 拖动区块 · ⇄ 交换两个按钮",
+  "mascot.title": "吉祥物",
+  "mascot.hint": "> 钱包重新加载时,小雷神会敲鼓。关闭后显示系统自带的加载图标。",
+  "mascot.on": "开启吉祥物",
+  "mascot.off": "关闭吉祥物",
 };

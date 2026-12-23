@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Mono } from '@/components/ui';
 import { useT } from '@/preferences/PreferencesContext';
-import { fonts, makeStyles, space } from '@/theme';
+import { fonts, makeStyles, shape, space } from '@/theme';
 
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
@@ -96,11 +96,11 @@ const useStyles = makeStyles((colors) =>
   StyleSheet.create({
     wrap: { gap: space.lg, alignItems: 'center' },
     dots: { flexDirection: 'row', gap: space.md },
-    dot: { width: 14, height: 14, borderWidth: 1, borderColor: colors.primary },
+    dot: { width: 14, height: 14, borderRadius: shape.radius > 0 ? 7 : 0, borderWidth: 1, borderColor: colors.primary },
     dotFilled: { backgroundColor: colors.primary },
     grid: { flexDirection: 'row', flexWrap: 'wrap', width: 3 * 84 + 2 * space.sm, gap: space.sm },
     key: { width: 84, height: 64, alignItems: 'center', justifyContent: 'center' },
-    keyBorder: { borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface },
+    keyBorder: { borderWidth: shape.soft ? 0 : 1, borderRadius: shape.radius, borderColor: colors.borderStrong, backgroundColor: colors.surface },
     keyPressed: { backgroundColor: colors.border },
     keyLabel: { fontFamily: fonts.bold, fontSize: 24, color: colors.text },
     keyLabelSmall: { fontSize: 14, color: colors.accent },

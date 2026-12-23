@@ -1,8 +1,9 @@
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { RefreshScroll } from '@/components/RefreshScroll';
 import { Chips, ErrorText, Header, InfoRow, Label, Mono, Panel } from '@/components/ui';
 import type { Channel, ForwardEvent, NodeStatus, RoutingSummary } from '@/lightning';
 import { errorMessage, formatTimestamp, truncateMiddle } from '@/lib/format';
@@ -16,7 +17,7 @@ import {
 } from '@/lib/forwards';
 import { usePreferences } from '@/preferences/PreferencesContext';
 import { useAmount } from '@/preferences/useAmount';
-import { fonts, makeStyles, space, useTheme } from '@/theme';
+import { fonts, makeStyles, shape, space, useTheme } from '@/theme';
 import { useWallet } from '@/wallet/WalletContext';
 
 const PERIODS = ['1', '7', '30', '90'] as const;
@@ -47,7 +48,6 @@ export default function Dashboard() {
   const [period, setPeriod] = useState<Period>('7');
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [bar, setBar] = useState<number | null>(null);
   const [shown, setShown] = useState(PAGE);
@@ -97,14 +97,12 @@ export default function Dashboard() {
   }, [fetchAll]);
 
   const onRefresh = async () => {
-    setRefreshing(true);
     try {
       setData(await fetchAll());
       setError(null);
     } catch (e) {
       setError(errorMessage(e));
     }
-    setRefreshing(false);
   };
 
   const days = Number(period);
@@ -158,9 +156,7 @@ export default function Dashboard() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}>
+      <RefreshScroll onRefresh={onRefresh} contentContainerStyle={styles.content}>
         <Header title={t('dashboard.title')} />
         <ErrorText>{error}</ErrorText>
 
@@ -335,7 +331,7 @@ export default function Dashboard() {
           </Panel>
         ) : null}
         {view ? null : error ? null : <Mono style={styles.dim}>{t('common.loading')}</Mono>}
-      </ScrollView>
+      </RefreshScroll>
     </SafeAreaView>
   );
 }
@@ -484,7 +480,7 @@ const useStyles = makeStyles((colors) =>
       padding: space.sm,
       borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 6,
+      borderRadius: shape.radius > 0 ? 12 : 6,
     },
     tileLabel: { color: colors.textDim, fontSize: 10, letterSpacing: 0.5 },
     tileValue: { fontFamily: fonts.bold, fontSize: 13, color: colors.text },

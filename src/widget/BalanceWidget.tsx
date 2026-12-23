@@ -3,13 +3,11 @@ import { FlexWidget, SvgWidget, TextWidget } from 'react-native-android-widget';
 import { markSvg } from '@/components/brand-mark-paths';
 
 import { type BitcoinUnit, formatBitcoin, formatTimestamp, unitLabel } from '@/lib/format';
-import { brand, type ThemeColors } from '@/theme';
+import type { ThemeColors } from '@/theme';
 
 import type { WidgetData } from './data';
 
 type Hex = `#${string}`;
-/** The mark is always orange, like the app icon. */
-const MARK_SVG = markSvg(brand.mark);
 const hex = (value: string) => value as Hex;
 
 /**
@@ -46,7 +44,7 @@ export function BalanceWidget({
       }}>
       <FlexWidget style={{ flexDirection: 'row', justifyContent: 'space-between', width: 'match_parent' }}>
         <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <SvgWidget svg={MARK_SVG} style={{ width: 16, height: 16, marginRight: 4 }} />
+          <SvgWidget svg={markSvg(colors.primary)} style={{ width: 16, height: 16, marginRight: 4 }} />
           <TextWidget
             text="RAIJIN"
             style={{ fontSize: 12, fontFamily: 'JetBrainsMono_700Bold', color: hex(colors.primary), letterSpacing: 0.15 }}

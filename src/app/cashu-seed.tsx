@@ -13,7 +13,7 @@ import { usePreferences } from '@/preferences/PreferencesContext';
 import { useAmount } from '@/preferences/useAmount';
 import { useSensitiveScreen } from '@/security/PrivacyGuard';
 import { useSecurity } from '@/security/SecurityContext';
-import { fonts, makeStyles, space, useTheme } from '@/theme';
+import { fonts, makeStyles, shape, space, useTheme } from '@/theme';
 
 type Tab = 'backup' | 'restore';
 
@@ -183,7 +183,8 @@ const useStyles = makeStyles((colors) =>
       width: '31%',
       flexDirection: 'row',
       gap: 6,
-      borderWidth: 1,
+      borderWidth: shape.soft ? 0 : 1,
+      borderRadius: Math.min(shape.radius, 14),
       borderColor: colors.border,
       backgroundColor: colors.surface,
       paddingVertical: 8,

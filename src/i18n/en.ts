@@ -797,6 +797,10 @@ export const en = {
   "homeView.txCountHint": "> fewer rows keep blocks below the list (e.g. the balance) in reach. all of them stay under \"all\".",
   "home.swap": "Swap buttons",
   "home.arrangeHintSwap": "> drag blocks · ⇄ swaps two buttons",
+  "mascot.title": "mascot",
+  "mascot.hint": "> the little thunder god drums while the wallet reloads. off: the plain system spinner.",
+  "mascot.on": "Turn mascot on",
+  "mascot.off": "Turn mascot off",
 } as const;
 
 export type TKey = keyof typeof en;

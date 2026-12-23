@@ -797,4 +797,8 @@ export const de: Dict = {
   "homeView.txCountHint": "> weniger zeilen halten blöcke unter der liste (z. b. das guthaben) erreichbar. alle bleiben unter „alle“.",
   "home.swap": "Buttons tauschen",
   "home.arrangeHintSwap": "> blöcke ziehen · ⇄ tauscht zwei buttons",
+  "mascot.title": "maskottchen",
+  "mascot.hint": "> der kleine donnergott trommelt, während die wallet neu lädt. aus: die schlichte ladeanzeige des systems.",
+  "mascot.on": "Maskottchen einschalten",
+  "mascot.off": "Maskottchen ausschalten",
 };

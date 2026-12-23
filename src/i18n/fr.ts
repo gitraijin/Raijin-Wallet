@@ -796,4 +796,8 @@ export const fr: Dict = {
   "homeView.txCountHint": "> moins de lignes gardent les blocs sous la liste (p. ex. le solde) à portée. toutes restent sous « tout ».",
   "home.swap": "Échanger les boutons",
   "home.arrangeHintSwap": "> glisse les blocs · ⇄ échange deux boutons",
+  "mascot.title": "mascotte",
+  "mascot.hint": "> le petit dieu du tonnerre joue du tambour pendant que le portefeuille se recharge. désactivée : l’indicateur simple du système.",
+  "mascot.on": "Activer la mascotte",
+  "mascot.off": "Désactiver la mascotte",
 };

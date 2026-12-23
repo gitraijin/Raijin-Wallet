@@ -1,17 +1,17 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, View, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 
-import { channelName, LiquidityBar, stateColor } from '@/components/ChannelCard';
+import { channelName, ChannelStateTag, LiquidityBar, stateColor } from '@/components/ChannelCard';
 import { ChannelPolicyPanel } from '@/components/ChannelPolicyPanel';
 import { FeePicker } from '@/components/FeePicker';
+import { Loading } from '@/components/Mascot';
 import { Button, ErrorText, Header, InfoRow, Mono, Panel, Screen } from '@/components/ui';
-import type { TKey } from '@/i18n';
 import { errorMessage, truncateMiddle } from '@/lib/format';
 import { useT } from '@/preferences/PreferencesContext';
 import { MASK, useAmount } from '@/preferences/useAmount';
-import { fonts, makeStyles, space, useTheme } from '@/theme';
+import { fonts, makeStyles, shape, space, useTheme } from '@/theme';
 import { useChannels } from '@/wallet/useChannels';
 import { useWallet } from '@/wallet/WalletContext';
 import { confirmAction } from '@/lib/confirm';
@@ -68,7 +68,7 @@ export default function ChannelDetail() {
       <Screen>
         <Header title={t('channel.title')} back={false} />
         <View style={styles.result}>
-          <Mono style={[styles.resultMark, { color: colors.accent }]}>{'[ .. ]'}</Mono>
+          <Mono style={[styles.resultMark, { color: colors.accent }]}>{shape.radius > 0 ? '✓' : '[ .. ]'}</Mono>
           <Mono style={styles.dim}>{closed.txid ? t('channel.closed') : t('channel.closePending')}</Mono>
           {closed.txid ? (
             <InfoRow k={t('channel.closingTxid')} v={truncateMiddle(closed.txid, 10)} onPress={() => copy(closed.txid!)} />
@@ -84,7 +84,7 @@ export default function ChannelDetail() {
       <Screen>
         <Header title={t('channel.title')} />
         {channels === null && !loadError ? (
-          <ActivityIndicator color={colors.accent} />
+          <Loading />
         ) : (
           <Mono style={styles.dim}>{loadError ?? t('channel.notFound')}</Mono>
         )}
@@ -101,9 +101,7 @@ export default function ChannelDetail() {
         label={channelName(channel)}
         accent={stateColor(channel.state, colors)}
         right={
-          <Mono style={[styles.state, { color: stateColor(channel.state, colors) }]}>
-            {t(`state.${channel.state}` as TKey)}
-          </Mono>
+          <ChannelStateTag state={channel.state} />
         }>
         <LiquidityBar channel={channel} />
         <InfoRow k={t('channel.local')} v={show(channel.localSats)} />

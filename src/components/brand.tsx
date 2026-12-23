@@ -144,11 +144,10 @@ function Wordmark({ style, words: key, effect }: { style?: TextStyle; words: str
 export function Logo({ tagline = true }: { tagline?: boolean }) {
   const styles = useStyles();
   const t = useT();
-  const { mark } = useTheme();
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
-        <BrandMark size={56} color={mark} />
+        <BrandMark size={56} />
         <AnimatedWordmark style={styles.wordmark} />
       </View>
       {tagline ? (

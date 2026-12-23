@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
-import { BackHandler, Pressable, RefreshControl, ScrollView, View, StyleSheet } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, Pressable, View, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AnimatedWordmark, Cursor, wordmarkWords } from '@/components/brand';
@@ -10,6 +10,7 @@ import { SideMenu } from '@/components/SideMenu';
 import { createMenuSwipe, TouchGate } from '@/components/gestures';
 import { NodeSwipe } from '@/components/NodeSwipe';
 import { PaymentRow } from '@/components/PaymentRow';
+import { type RefreshHandle, RefreshScroll } from '@/components/RefreshScroll';
 import { ReorderList, type ReorderItem } from '@/components/ReorderList';
 import { Button, Label, Mono, Panel } from '@/components/ui';
 import { formatTimestamp } from '@/lib/format';
@@ -46,16 +47,10 @@ export default function Home() {
   const fiat = amount.fiat(balanceSats);
   const gold = amount.gold(balanceSats);
   const network = backend?.info.network ?? null;
-  const [refreshing, setRefreshing] = useState(false);
+  const list = useRef<RefreshHandle>(null);
   // Parts this wallet hides (e.g. a shop phone that only receives).
   const hide = (activeNode && homeHide[activeNode.id]) || [];
   const showSend = !hide.includes('send');
-
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    await refresh();
-    setRefreshing(false);
-  }, [refresh]);
 
   const onSwitch = useCallback((id: string) => void switchNode(id), [switchNode]);
   const onOrder = useCallback((order: HomeBlock[]) => update({ homeOrder: order }), [update]);
@@ -175,12 +170,21 @@ export default function Home() {
                   </Mono>
                 </View>
               ) : null}
-              <Label>
-                {lastSyncedAt
-                  ? t('home.synced', { time: formatTimestamp(lastSyncedAt.getTime() / 1000) })
-                  : t('home.syncing')}
-                {lastSyncedAt ? null : <Cursor color={colors.textDim} />}
-              </Label>
+              {/* Tapping reloads too: the desktop has nothing to pull. */}
+              <Pressable
+                onPress={() => list.current?.refresh()}
+                onLongPress={startEditing}
+                delayLongPress={500}
+                hitSlop={8}
+                accessibilityRole="button"
+                style={styles.synced}>
+                <Label>
+                  {lastSyncedAt
+                    ? `${t('home.synced', { time: formatTimestamp(lastSyncedAt.getTime() / 1000) })} ↻`
+                    : t('home.syncing')}
+                  {lastSyncedAt ? null : <Cursor color={colors.textDim} />}
+                </Label>
+              </Pressable>
             </Panel>
           </View>
         </NodeSwipe>
@@ -275,12 +279,12 @@ export default function Home() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']} {...swipe.panHandlers}>
-      <ScrollView
+      <RefreshScroll
+        ref={list}
+        onRefresh={refresh}
+        active={!editing}
         scrollEnabled={!dragging}
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
-        }>
+        contentContainerStyle={styles.content}>
         <View style={styles.topBar}>
           <Pressable
             style={styles.brandRow}
@@ -329,7 +333,7 @@ export default function Home() {
           onOrder={onOrder}
           onDragging={setDragging}
         />
-      </ScrollView>
+      </RefreshScroll>
       <SideMenu open={menu} onClose={() => setMenu(false)} hide={hide} />
     </SafeAreaView>
   );
@@ -389,6 +393,7 @@ const useStyles = makeStyles((colors) =>
     calcButton: { position: 'absolute', top: 0, right: 0, bottom: 0, justifyContent: 'center' },
     balanceRowCalc: { paddingRight: 40 },
 
+    synced: { alignSelf: 'flex-start' },
     block: { gap: space.md },
     editBar: {
       flexDirection: 'row',

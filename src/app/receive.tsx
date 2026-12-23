@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, View, StyleSheet } from 'react-native';
+import { Pressable, View, StyleSheet } from 'react-native';
 
 import { InvoiceStatus } from '@/components/InvoiceStatus';
 import { QrBlock } from '@/components/QrBlock';
+import { Loading } from '@/components/Mascot';
 import { Button, ErrorText, Header, Input, Label, Mono, Panel, Screen, Segmented } from '@/components/ui';
 import { ProgressBar } from '@/motion/ProgressBar';
 import type { SilentPaymentsStatus } from '@/lightning/types';
@@ -285,7 +286,6 @@ function SilentPaymentReceive() {
 
 function AddressReceive() {
   const styles = useStyles();
-  const { colors } = useTheme();
   const { backend } = useWallet();
   const t = useT();
   const [address, setAddress] = useState<string | null>(null);
@@ -332,7 +332,7 @@ function AddressReceive() {
           <Button label={t('receive.newAddress')} variant="secondary" onPress={rotateAddress} />
         </>
       ) : (
-        <ActivityIndicator color={colors.accent} />
+        <Loading />
       )}
     </View>
   );

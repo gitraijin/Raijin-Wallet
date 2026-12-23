@@ -4,7 +4,7 @@ import { Pressable, View, StyleSheet } from 'react-native';
 import type { CashuEntry } from '@/cashu/CashuContext';
 import { useCashu } from '@/cashu/CashuContext';
 import { Mono } from '@/components/ui';
-import type { TKey } from '@/i18n';
+import type { TKey, Translate } from '@/i18n';
 import { formatTimestamp } from '@/lib/format';
 import { usePreferences } from '@/preferences/PreferencesContext';
 import { MASK, useAmount } from '@/preferences/useAmount';
@@ -12,14 +12,27 @@ import { fonts, makeStyles, space, useTheme } from '@/theme';
 
 const INCOMING = new Set<CashuEntry['kind']>(['mint', 'receive']);
 
-/** One line of the ecash history; pending deposits and tokens open their detail screen. */
+export function isIncoming(entry: CashuEntry): boolean {
+  return INCOMING.has(entry.kind);
+}
+
+/** The entry's memo; ecash found by reloading from the mint has a fixed one. */
+export function entryMemo(entry: CashuEntry, t: Translate): string | undefined {
+  return entry.memo === 'rescan' ? t('cashu.rescanMemo') : entry.memo;
+}
+
+/**
+ * One line of the ecash history. A tap opens the details; an unpaid deposit
+ * or unclaimed token opens the screen with its QR code instead.
+ */
 export function CashuEntryRow({ entry }: { entry: CashuEntry }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { t, hidden } = usePreferences();
   const amount = useAmount();
   const { mintById } = useCashu();
-  const incoming = INCOMING.has(entry.kind);
+  const incoming = isIncoming(entry);
+  const memo = entryMemo(entry, t);
   const sats = BigInt(entry.amount);
   const fee = BigInt(entry.fee);
 
@@ -32,16 +45,16 @@ export function CashuEntryRow({ entry }: { entry: CashuEntry }) {
           ? colors.success
           : colors.text;
 
-  const openable =
-    entry.state === 'pending' && ((entry.kind === 'mint' && entry.invoice) || (entry.kind === 'send' && entry.token));
-
   const open = () => {
-    if (entry.kind === 'mint') router.push({ pathname: '/cashu-deposit', params: { entry: entry.id } });
-    else router.push({ pathname: '/cashu-token', params: { entry: entry.id } });
+    const pending = entry.state === 'pending';
+    const params = { entry: entry.id };
+    if (pending && entry.kind === 'mint' && entry.invoice) router.push({ pathname: '/cashu-deposit', params });
+    else if (pending && entry.kind === 'send' && entry.token) router.push({ pathname: '/cashu-token', params });
+    else router.push({ pathname: '/cashu-entry', params });
   };
 
-  const row = (
-    <View style={styles.row}>
+  return (
+    <Pressable onPress={open} accessibilityRole="button" style={styles.row}>
       <View style={styles.left}>
         <Mono style={[styles.kind, { color }]}>
           {`${incoming ? '↓' : '↑'} ${t(`cashu.kind.${entry.kind}` as TKey)}`}
@@ -49,7 +62,7 @@ export function CashuEntryRow({ entry }: { entry: CashuEntry }) {
         </Mono>
         <Mono style={styles.meta} numberOfLines={1}>
           {`${formatTimestamp(entry.timestamp)} // ${mintById(entry.mintId)?.name ?? '?'}`}
-          {entry.memo ? ` // ${entry.memo === 'rescan' ? t('cashu.rescanMemo') : entry.memo}` : ''}
+          {memo ? ` // ${memo}` : ''}
         </Mono>
       </View>
       <View style={styles.right}>
@@ -58,15 +71,7 @@ export function CashuEntryRow({ entry }: { entry: CashuEntry }) {
         </Mono>
         {fee > 0n && !hidden ? <Mono style={styles.meta}>{t('cashu.fee', { amount: amount.format(fee) })}</Mono> : null}
       </View>
-    </View>
-  );
-
-  return openable ? (
-    <Pressable onPress={open} accessibilityRole="button">
-      {row}
     </Pressable>
-  ) : (
-    row
   );
 }
 

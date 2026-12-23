@@ -52,6 +52,16 @@ export function HomeViewPanel() {
 
   return (
     <Panel label={t('homeView.title')} collapsible defaultOpen={false}>
+      <Label>{t('simple.title')}</Label>
+      <Segmented
+        options={[
+          { value: 'on', label: t('common.on') },
+          { value: 'off', label: t('common.off') },
+        ]}
+        value={prefs.simple ? 'on' : 'off'}
+        onChange={(v) => prefs.update({ simple: v === 'on' })}
+      />
+      <Mono style={[styles.dim, styles.after]}>{t('simple.hint')}</Mono>
       <Mono style={styles.dim}>{t('homeView.intro', { name: activeNode.name })}</Mono>
       {parts.map((part) => (
         <View key={part} style={styles.part}>
@@ -97,6 +107,7 @@ const useStyles = makeStyles((colors) =>
   StyleSheet.create({
     dim: { color: colors.textDim, fontSize: 12, lineHeight: 18 },
     gap: { marginTop: space.sm },
+    after: { marginBottom: space.sm },
     part: { gap: space.xs },
   }),
 );

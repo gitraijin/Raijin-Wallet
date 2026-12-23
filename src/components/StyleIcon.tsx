@@ -48,6 +48,8 @@ const ICONS = {
       <Path d="M9 7 H15 M9 12 H9.01 M12 12 H12.01 M15 12 H15.01 M9 16 H9.01 M12 16 H12.01 M15 16 H15.01" stroke={c} />
     </>
   ),
+  chart: (c: string) => <Path d="M3.5 17 L9 11 L13 14.5 L20.5 6.5 M15.5 6.5 H20.5 V11.5" stroke={c} />,
+  flipBack: (c: string) => <Path d="M4.5 12 A7.5 7.5 0 1 0 7 6.4 M4.5 4.5 V8.5 H8.5" stroke={c} />,
 } as const;
 
 export function StyleIcon({ name, color, size = 24 }: { name: keyof typeof ICONS; color: string; size?: number }) {

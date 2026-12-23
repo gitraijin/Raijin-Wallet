@@ -7,12 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/avatar/Avatar';
 import { Mono } from '@/components/ui';
 import { useMotion } from '@/motion';
-import { type HiddenPart, useT } from '@/preferences/PreferencesContext';
+import { type HiddenPart, usePreferences } from '@/preferences/PreferencesContext';
 import type { TKey } from '@/i18n';
 import { fonts, isPlain, makeStyles, shape, space, useTheme } from '@/theme';
 import { useWallet } from '@/wallet/WalletContext';
 
-type Item = { key: TKey; glyph: string; href: Href; show?: boolean };
+type Item = { key: TKey; glyph: string; href?: Href; onPress?: () => void; show?: boolean };
 
 /**
  * Side menu, opened from the home screen by swiping right or tapping the logo
@@ -31,7 +31,7 @@ export function SideMenu({
 }) {
   const styles = useStyles();
   const { colors, uiStyle } = useTheme();
-  const t = useT();
+  const { t, simple, update } = usePreferences();
   const motion = useMotion();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -61,6 +61,14 @@ export function SideMenu({
     { key: 'scan.title', glyph: '⌗', href: '/scan', show: !hide.includes('send') },
     { key: 'backup.title', glyph: '⛁', href: '/backup' },
     { key: 'export.title', glyph: '⇩', href: '/export' },
+    {
+      key: simple ? 'simple.off' : 'simple.on',
+      glyph: simple ? '▤' : '◌',
+      onPress: () => {
+        onClose();
+        update({ simple: !simple });
+      },
+    },
     { key: 'home.settings', glyph: '⚙', href: '/settings' },
   ];
 
@@ -98,7 +106,7 @@ export function SideMenu({
             .map((i) => (
               <Pressable
                 key={i.key}
-                onPress={() => go(i.href)}
+                onPress={i.onPress ?? (() => i.href && go(i.href))}
                 accessibilityRole="button"
                 style={({ pressed }) => [styles.item, pressed && { backgroundColor: colors.border }]}>
                 <Mono style={[styles.glyph, { color: colors.primary }]}>{plain ? i.glyph : '>'}</Mono>

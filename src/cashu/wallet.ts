@@ -192,17 +192,17 @@ export function checkMintQuote(mint: CashuMint, entry: CashuEntry): Promise<Cash
     if (quote.state === MintQuoteState.PAID) {
       const proofs = await wallet.mintProofsBolt11(BigInt(current.amount), quote);
       await store.addProofs(mint.id, proofs);
-      await store.updateEntry(current.id, { state: 'complete', invoice: undefined });
+      await store.updateEntry(current.id, { state: 'complete' });
       return 'complete';
     }
     if (quote.state === MintQuoteState.ISSUED) {
       // Issued, but not by this attempt: the response was lost earlier.
-      await store.updateEntry(current.id, { state: 'failed', invoice: undefined });
+      await store.updateEntry(current.id, { state: 'failed' });
       return 'failed';
     }
     const expired = current.expiry ? current.expiry * 1000 < Date.now() : false;
     if (expired) {
-      await store.updateEntry(current.id, { state: 'failed', invoice: undefined });
+      await store.updateEntry(current.id, { state: 'failed' });
       return 'failed';
     }
     return 'pending';
@@ -294,6 +294,8 @@ export function executeMelt(preview: MeltPreview): Promise<MeltResult> {
         amount: preview.amountSats.toString(),
         fee: (fee > 0n ? fee : 0n).toString(),
         quote: paid ? undefined : quote.quote,
+        invoice: preview.invoice,
+        preimage: response.quote.payment_preimage || undefined,
       });
       return { state: paid ? 'complete' : 'pending', feeSats: fee > 0n ? fee : 0n, preimage: response.quote.payment_preimage };
     } catch (error) {
@@ -409,7 +411,11 @@ async function reconcileUnlocked(mint: CashuMint): Promise<void> {
     if (entry.kind === 'melt' && entry.quote) {
       const quote = await wallet.checkMeltQuoteBolt11(entry.quote);
       if (quote.state === MeltQuoteState.PAID) {
-        await store.updateEntry(entry.id, { state: 'complete', quote: undefined });
+        await store.updateEntry(entry.id, {
+          state: 'complete',
+          quote: undefined,
+          preimage: quote.payment_preimage || undefined,
+        });
       } else if (quote.state === MeltQuoteState.UNPAID) {
         await store.updateEntry(entry.id, { state: 'failed', quote: undefined });
       }

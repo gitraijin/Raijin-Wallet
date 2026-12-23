@@ -35,9 +35,12 @@ export type CashuEntry = {
   timestamp: number;
   /** send: the token, kept until the receiver claimed it (or it was reclaimed). */
   token?: string;
-  /** mint: the mint quote id and the invoice to pay. */
+  /** mint: the mint quote id; melt: the melt quote id while the mint is still paying. */
   quote?: string;
+  /** mint: the invoice to pay; melt: the paid invoice (kept for the details since 0.3.8). */
   invoice?: string;
+  /** melt: proof of payment, when the mint returns one. */
+  preimage?: string;
   /** mint: quote expiry, unix seconds. */
   expiry?: number | null;
   memo?: string;

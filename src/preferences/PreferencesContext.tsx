@@ -43,6 +43,8 @@ export type Preferences = {
   motion: 'auto' | 'on' | 'off';
   /** The drumming mascot while reloading and loading; off = the system's spinner. */
   mascot: boolean;
+  /** Home screen shows only the balance; everything else is a gesture. */
+  simple: boolean;
   /** CRT scanline overlay in dark themes. */
   scanlines: boolean;
   /** Vibration feedback on payments and confirmations. */
@@ -135,6 +137,7 @@ function sanitize(raw: unknown, fallback: Preferences): Preferences {
     torAll: typeof v.torAll === 'boolean' ? v.torAll : fallback.torAll,
     motion: v.motion === 'on' || v.motion === 'off' || v.motion === 'auto' ? v.motion : fallback.motion,
     mascot: typeof v.mascot === 'boolean' ? v.mascot : fallback.mascot,
+    simple: typeof v.simple === 'boolean' ? v.simple : fallback.simple,
     scanlines: typeof v.scanlines === 'boolean' ? v.scanlines : fallback.scanlines,
     haptics: typeof v.haptics === 'boolean' ? v.haptics : fallback.haptics,
     shakeToHide: typeof v.shakeToHide === 'boolean' ? v.shakeToHide : fallback.shakeToHide,
@@ -180,6 +183,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       torAll: false,
       motion: 'auto',
       mascot: true,
+      simple: false,
       scanlines: false,
       haptics: true,
       shakeToHide: true,
@@ -231,6 +235,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       torAll: false,
       motion: 'auto',
       mascot: true,
+      simple: false,
       scanlines: false,
       haptics: true,
       shakeToHide: true,

@@ -6,10 +6,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedWordmark, Cursor, wordmarkWords } from '@/components/brand';
 import { Avatar } from '@/avatar/Avatar';
 import { useAvatar } from '@/avatar/store';
+import { SimpleHome } from '@/components/SimpleHome';
 import { SideMenu } from '@/components/SideMenu';
 import { createMenuSwipe, TouchGate } from '@/components/gestures';
+import { FlipCard } from '@/components/FlipCard';
 import { NodeSwipe } from '@/components/NodeSwipe';
 import { PaymentRow } from '@/components/PaymentRow';
+import { PriceChart } from '@/components/PriceChart';
 import { type RefreshHandle, RefreshScroll } from '@/components/RefreshScroll';
 import { ReorderList, type ReorderItem } from '@/components/ReorderList';
 import { Button, Label, Mono, Panel } from '@/components/ui';
@@ -39,12 +42,13 @@ export default function Home() {
   const [swipe] = useState(() => createMenuSwipe(gate, setMenu));
   const { status, balanceSats, breakdown, payments, lastSyncedAt, refresh, backend, activeNode, nodes, switchNode } =
     useWallet();
-  const { t, unit, hidden, update, torAll, wordmark, wordmarkEffect, calculator, homeOrder, homeHide, homeTxCount, homeSwap } =
+  const { t, unit, hidden, update, torAll, wordmark, wordmarkEffect, calculator, homeOrder, homeHide, homeTxCount, homeSwap, fiat: currency, simple } =
     usePreferences();
   const amount = useAmount();
   const tor = useTorStatus();
   const cashu = useCashu();
   const fiat = amount.fiat(balanceSats);
+  const fiatOn = currency !== 'off';
   const gold = amount.gold(balanceSats);
   const network = backend?.info.network ?? null;
   const list = useRef<RefreshHandle>(null);
@@ -83,6 +87,120 @@ export default function Home() {
     update({ homeSwap: homeSwap.includes(key) ? homeSwap.filter((k) => k !== key) : [...homeSwap, key] });
   };
 
+  /** Front of the balance card; tapping it turns it over to the price chart. */
+  const balancePanel = (flip?: () => void) => (
+    <Panel
+      label={t('home.balance')}
+      accent={colors.borderStrong}
+      right={
+        <Pressable
+          onPress={() => update({ hidden: !hidden })}
+          hitSlop={12}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: hidden }}
+          accessibilityLabel={hidden ? t('home.show') : t('home.hide')}>
+          {fujin ? (
+            <StyleIcon name={hidden ? 'eyeOff' : 'eye'} color={colors.textDim} size={22} />
+          ) : (
+            <Mono style={styles.eye}>{hidden ? '[ ○ ]' : '[ ◉ ]'}</Mono>
+          )}
+        </Pressable>
+      }>
+      <View>
+        <Pressable
+          // btc → sat (12 345) → sat with dots (12.345) → btc
+          onPress={() => update({ unit: unit === 'btc' ? 'sat' : unit === 'sat' ? 'satDot' : 'btc' })}
+          onLongPress={startEditing}
+          delayLongPress={500}
+          accessibilityLabel={t('home.switchUnit')}
+          style={[styles.balanceRow, calculator && styles.balanceRowCalc]}>
+          <Mono style={styles.balance} adjustsFontSizeToFit numberOfLines={1}>
+            {hidden ? MASK : amount.value(balanceSats)}
+          </Mono>
+          <Mono style={styles.unit}>{amount.unitLabel}</Mono>
+        </Pressable>
+        {calculator ? (
+          // Under the eye: opens the calculator disguise.
+          <Pressable
+            onPress={() => update({ calculatorOpen: true })}
+            style={styles.calcButton}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={t('hide.open')}>
+            {fujin ? (
+              <StyleIcon name="calculator" color={colors.textDim} size={22} />
+            ) : (
+              <Mono style={styles.eye}>[ ± ]</Mono>
+            )}
+          </Pressable>
+        ) : null}
+      </View>
+      {fiat ? (
+        <Pressable
+          onPress={flip}
+          onLongPress={startEditing}
+          delayLongPress={500}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={`${hidden ? MASK : fiat}, ${t('chart.show')}`}
+          style={styles.fiatRow}>
+          <Mono style={styles.fiat}>{hidden ? MASK : fiat}</Mono>
+          <StyleIcon name="chart" color={colors.textDim} size={16} />
+        </Pressable>
+      ) : null}
+      {gold ? <Mono style={styles.gold}>{hidden ? MASK : gold}</Mono> : null}
+      {breakdown ? (
+        <View style={styles.split}>
+          <Mono style={styles.splitText}>
+            {`ϟ ${hidden ? MASK : amount.value(breakdown.lightningSats)}`}
+          </Mono>
+          <Mono style={styles.splitText}>
+            {`₿ ${hidden ? MASK : amount.value(breakdown.onchainSats)}`}
+            {breakdown.onchainPendingSats > 0n && !hidden
+              ? `  ${t('home.pending', { amount: amount.value(breakdown.onchainPendingSats) })}`
+              : ''}
+          </Mono>
+        </View>
+      ) : null}
+      {/* Tapping reloads too: the desktop has nothing to pull. */}
+      <Pressable
+        onPress={() => list.current?.refresh()}
+        onLongPress={startEditing}
+        delayLongPress={500}
+        hitSlop={8}
+        accessibilityRole="button"
+        style={styles.synced}>
+        <Label>
+          {lastSyncedAt
+            ? `${t('home.synced', { time: formatTimestamp(lastSyncedAt.getTime() / 1000) })} ↻`
+            : t('home.syncing')}
+          {lastSyncedAt ? null : <Cursor color={colors.textDim} />}
+        </Label>
+      </Pressable>
+    </Panel>
+  );
+
+  const chartPanel = (flip: () => void, minHeight: number) => (
+    <Panel
+      label={t('chart.title')}
+      accent={colors.borderStrong}
+      style={{ minHeight }}
+      right={
+        <Pressable onPress={flip} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('chart.back')}>
+          {fujin ? (
+            <StyleIcon name="flipBack" color={colors.textDim} size={20} />
+          ) : (
+            <Mono style={styles.eye}>[ ↺ ]</Mono>
+          )}
+        </Pressable>
+      }>
+      <PriceChart
+        onExpand={(range) => router.push({ pathname: '/chart', params: { range } })}
+        onLongPress={startEditing}
+      />
+    </Panel>
+  );
+
   const blockNodes: Partial<Record<HomeBlock, React.ReactNode>> = {
     balance: (
       <Pressable onLongPress={startEditing} delayLongPress={500} style={styles.block}>
@@ -109,83 +227,12 @@ export default function Home() {
               </Mono>
             </Pressable>
 
-            <Panel
-              label={t('home.balance')}
-              accent={colors.borderStrong}
-              right={
-                <Pressable
-                  onPress={() => update({ hidden: !hidden })}
-                  hitSlop={12}
-                  accessibilityRole="switch"
-                  accessibilityState={{ checked: hidden }}
-                  accessibilityLabel={hidden ? t('home.show') : t('home.hide')}>
-                  {fujin ? (
-                    <StyleIcon name={hidden ? 'eyeOff' : 'eye'} color={colors.textDim} size={22} />
-                  ) : (
-                    <Mono style={styles.eye}>{hidden ? '[ ○ ]' : '[ ◉ ]'}</Mono>
-                  )}
-                </Pressable>
-              }>
-              <View>
-                <Pressable
-                  // btc → sat (12 345) → sat with dots (12.345) → btc
-                  onPress={() => update({ unit: unit === 'btc' ? 'sat' : unit === 'sat' ? 'satDot' : 'btc' })}
-                  onLongPress={startEditing}
-                  delayLongPress={500}
-                  accessibilityLabel={t('home.switchUnit')}
-                  style={[styles.balanceRow, calculator && styles.balanceRowCalc]}>
-                  <Mono style={styles.balance} adjustsFontSizeToFit numberOfLines={1}>
-                    {hidden ? MASK : amount.value(balanceSats)}
-                  </Mono>
-                  <Mono style={styles.unit}>{amount.unitLabel}</Mono>
-                </Pressable>
-                {calculator ? (
-                  // Under the eye: opens the calculator disguise.
-                  <Pressable
-                    onPress={() => update({ calculatorOpen: true })}
-                    style={styles.calcButton}
-                    hitSlop={12}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('hide.open')}>
-                    {fujin ? (
-                      <StyleIcon name="calculator" color={colors.textDim} size={22} />
-                    ) : (
-                      <Mono style={styles.eye}>[ ± ]</Mono>
-                    )}
-                  </Pressable>
-                ) : null}
-              </View>
-              {fiat ? <Mono style={styles.fiat}>{hidden ? MASK : fiat}</Mono> : null}
-              {gold ? <Mono style={styles.gold}>{hidden ? MASK : gold}</Mono> : null}
-              {breakdown ? (
-                <View style={styles.split}>
-                  <Mono style={styles.splitText}>
-                    {`ϟ ${hidden ? MASK : amount.value(breakdown.lightningSats)}`}
-                  </Mono>
-                  <Mono style={styles.splitText}>
-                    {`₿ ${hidden ? MASK : amount.value(breakdown.onchainSats)}`}
-                    {breakdown.onchainPendingSats > 0n && !hidden
-                      ? `  ${t('home.pending', { amount: amount.value(breakdown.onchainPendingSats) })}`
-                      : ''}
-                  </Mono>
-                </View>
-              ) : null}
-              {/* Tapping reloads too: the desktop has nothing to pull. */}
-              <Pressable
-                onPress={() => list.current?.refresh()}
-                onLongPress={startEditing}
-                delayLongPress={500}
-                hitSlop={8}
-                accessibilityRole="button"
-                style={styles.synced}>
-                <Label>
-                  {lastSyncedAt
-                    ? `${t('home.synced', { time: formatTimestamp(lastSyncedAt.getTime() / 1000) })} ↻`
-                    : t('home.syncing')}
-                  {lastSyncedAt ? null : <Cursor color={colors.textDim} />}
-                </Label>
-              </Pressable>
-            </Panel>
+            {/* Without a currency there are no price requests, so there is no chart either. */}
+            {fiatOn ? (
+              <FlipCard front={balancePanel} back={chartPanel} onLongPress={startEditing} />
+            ) : (
+              balancePanel()
+            )}
           </View>
         </NodeSwipe>
       </Pressable>
@@ -276,6 +323,16 @@ export default function Home() {
     if (!node) return [];
     return [{ key, node, onSwap: pairs[key] ? () => toggleSwap(key) : undefined, swapLabel: t('home.swap') }];
   });
+
+  if (simple) {
+    return (
+      // The menu swipe only runs while the menu is open (to close it); simple mode has its own gestures.
+      <SafeAreaView style={styles.screen} edges={['top', 'bottom']} {...(menu ? swipe.panHandlers : {})}>
+        <SimpleHome showSend={showSend} onMenu={() => setMenu(true)} />
+        <SideMenu open={menu} onClose={() => setMenu(false)} hide={hide} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']} {...swipe.panHandlers}>
@@ -384,6 +441,7 @@ const useStyles = makeStyles((colors) =>
       flexShrink: 1,
     },
     unit: { color: colors.textDim, fontSize: 14 },
+    fiatRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.sm },
     fiat: { color: colors.textDim, fontSize: 15 },
     gold: { color: colors.accent, fontSize: 13 },
     split: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: 2 },

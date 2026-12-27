@@ -114,9 +114,21 @@
               "fr",
               "it",
               "pt",
+              "nl",
+              "sv",
+              "pl",
+              "cs",
+              "hr",
+              "ru",
+              "uk",
+              "el",
+              "tr",
+              "id",
+              "vi",
               "ja",
+              "ko",
               "zh",
-              "ru"
+              "hi"
             ],
             "android": [
               "en",
@@ -125,9 +137,21 @@
               "fr",
               "it",
               "pt",
+              "nl",
+              "sv",
+              "pl",
+              "cs",
+              "hr",
+              "ru",
+              "uk",
+              "el",
+              "tr",
+              "id",
+              "vi",
               "ja",
+              "ko",
               "zh",
-              "ru"
+              "hi"
             ]
           }
         }

@@ -30,7 +30,7 @@ Download: [raijinhub.com/download](https://raijinhub.com/download/) (Android, Wi
 - QR codes with Bitcoin/Lightning logo or your picture in three styles (dots, rounded, classic)
 - Android home screen widget and payment links
 - Desktop app for Windows, macOS and Linux
-- Nine languages: English, German, Spanish, French, Italian, Portuguese, Japanese, Chinese, Russian
+- 21 languages: English, German, Spanish, French, Italian, Portuguese, Dutch, Swedish, Polish, Czech, Croatian, Russian, Ukrainian, Greek, Turkish, Indonesian, Vietnamese, Japanese, Korean, Chinese, Hindi
 
 ## Tech stack
 

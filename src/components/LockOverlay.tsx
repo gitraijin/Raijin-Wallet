@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Logo } from '@/components/brand';
 import { PinPad } from '@/components/PinPad';
 import { Button, ErrorText, Mono } from '@/components/ui';
-import { useT } from '@/preferences/PreferencesContext';
+import { useCase, useT } from '@/preferences/PreferencesContext';
 import { lockoutRemainingMs, PIN_LENGTH, verifyPin } from '@/security/pin';
 import { type AuthRequest, useSecurity } from '@/security/SecurityContext';
 import { makeStyles, space } from '@/theme';
@@ -22,6 +22,7 @@ function LockPrompt({ request }: { request: AuthRequest }) {
   const styles = useStyles();
   const { biometricsEnabled, promptBiometrics, resolveRequest, decoy, unlockedWith } = useSecurity();
   const t = useT();
+  const { lower } = useCase();
   const [error, setError] = useState<string | null>(null);
   const [lockedMs, setLockedMs] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -78,7 +79,7 @@ function LockPrompt({ request }: { request: AuthRequest }) {
     <SafeAreaView style={styles.overlay} edges={['top', 'bottom']}>
       <View style={styles.top}>
         <Logo tagline={false} />
-        <Mono style={styles.message}>{`> ${message.toLowerCase()}`}</Mono>
+        <Mono style={styles.message}>{`> ${lower(message)}`}</Mono>
       </View>
       <View style={styles.middle}>
         {locked ? (

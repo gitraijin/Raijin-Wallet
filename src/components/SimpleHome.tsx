@@ -4,7 +4,7 @@ import { AccessibilityInfo, Animated, Pressable, StyleSheet, View, type ViewStyl
 
 import { Mono } from '@/components/ui';
 import { useHaptics, useMotion } from '@/motion';
-import { usePreferences } from '@/preferences/PreferencesContext';
+import { useCase, usePreferences } from '@/preferences/PreferencesContext';
 import { MASK, useAmount } from '@/preferences/useAmount';
 import { fonts, isPlain, makeStyles, space, useTheme } from '@/theme';
 import { useWallet } from '@/wallet/WalletContext';
@@ -25,6 +25,7 @@ export function SimpleHome({ showSend, onMenu }: { showSend: boolean; onMenu: ()
   const { colors, uiStyle } = useTheme();
   const plain = isPlain(uiStyle);
   const { t, unit, hidden, fiat: currency, update } = usePreferences();
+  const { cap, lower } = useCase();
   const amount = useAmount();
   const motion = useMotion();
   const haptic = useHaptics();
@@ -88,7 +89,7 @@ export function SimpleHome({ showSend, onMenu }: { showSend: boolean; onMenu: ()
     // Section titles start with "// " in the terminal style.
     const text = raw.replace(/^\/\/ /, '');
     const on = armed === direction;
-    const label = plain ? text.charAt(0).toUpperCase() + text.slice(1) : text.toLowerCase();
+    const label = plain ? cap(text) : lower(text);
     const arrow = { up: '↑', down: '↓', left: '←', right: '→' }[direction];
     // Each hint sits where the finger is heading.
     return (

@@ -7,7 +7,7 @@ import { errorMessage } from '@/lib/format';
 import { goHome } from '@/lib/navigation';
 import { loadNodeUri } from '@/lib/nodes';
 import type { ConnectionKind } from '@/lightning/connection';
-import { useT } from '@/preferences/PreferencesContext';
+import { useCase, useT } from '@/preferences/PreferencesContext';
 import { useSecurity } from '@/security/SecurityContext';
 import { fonts, isPlain, makeStyles, shape, space, useTheme } from '@/theme';
 import { type NodeEntry, useWallet } from '@/wallet/WalletContext';
@@ -41,6 +41,7 @@ export default function Nodes() {
 function AddCard({ glyph, title, sub, onPress }: { glyph: string; title: string; sub: string; onPress: () => void }) {
   const styles = useStyles();
   const { colors, uiStyle } = useTheme();
+  const { upper } = useCase();
   const plain = isPlain(uiStyle);
   return (
     <Pressable
@@ -52,7 +53,7 @@ function AddCard({ glyph, title, sub, onPress }: { glyph: string; title: string;
         <Mono style={[styles.addGlyph, { color: colors.primary }]}>{glyph}</Mono>
       </View>
       <View style={styles.addText}>
-        <Mono style={styles.addTitle}>{plain ? title : `[ ${title.toUpperCase()} ]`}</Mono>
+        <Mono style={styles.addTitle}>{plain ? title : `[ ${upper(title)} ]`}</Mono>
         <Mono style={styles.addSub}>{sub}</Mono>
       </View>
       <Mono style={[styles.addChevron, { color: colors.textDim }]}>›</Mono>

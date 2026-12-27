@@ -6,6 +6,8 @@
  * (Lightning, active tabs), danger = errors/destructive, success = incoming.
  */
 
+import { Platform } from 'react-native';
+
 export type ThemeColors = {
   bg: string;
   surface: string;
@@ -368,6 +370,16 @@ const STYLE_FONTS: Record<UiStyle, { regular: string; medium: string; bold: stri
   fujin: { regular: 'Manrope_400Regular', medium: 'Manrope_600SemiBold', bold: 'Manrope_700Bold' },
   kumo: { regular: 'SpaceGrotesk_400Regular', medium: 'SpaceGrotesk_500Medium', bold: 'SpaceGrotesk_700Bold' },
 };
+// Space Grotesk has no Cyrillic or Greek and none of the three has Korean, Hindi,
+// Japanese or Chinese. Android fills in its own sans-serif, a browser (desktop
+// app) would take a serif font. Android accepts one name only.
+if (Platform.OS === 'web') {
+  for (const set of Object.values(STYLE_FONTS)) {
+    set.regular += ', Manrope_400Regular, system-ui, sans-serif';
+    set.medium += ', Manrope_600SemiBold, system-ui, sans-serif';
+    set.bold += ', Manrope_700Bold, system-ui, sans-serif';
+  }
+}
 /** `soft`: filled surfaces instead of outlines (Kumo). */
 const STYLE_SHAPE: Record<UiStyle, { radius: number; pill: number; soft: boolean }> = {
   terminal: { radius: 0, pill: 0, soft: false },

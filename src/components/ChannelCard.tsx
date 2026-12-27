@@ -4,7 +4,7 @@ import { Label, Mono } from '@/components/ui';
 import type { TKey } from '@/i18n';
 import { truncateMiddle } from '@/lib/format';
 import type { Channel } from '@/lightning';
-import { useT } from '@/preferences/PreferencesContext';
+import { useCase, useT } from '@/preferences/PreferencesContext';
 import { MASK, useAmount } from '@/preferences/useAmount';
 import { fonts, isPlain, makeStyles, shape, space, useTheme, type ThemeColors } from '@/theme';
 
@@ -31,13 +31,14 @@ export function ChannelStateTag({ state }: { state: Channel['state'] }) {
   const styles = useStyles();
   const { colors, uiStyle } = useTheme();
   const t = useT();
+  const { upper, lower } = useCase();
   const color = stateColor(state, colors);
   const text = t(`state.${state}` as TKey);
-  if (!isPlain(uiStyle)) return <Mono style={[styles.state, { color }]}>{text}</Mono>;
+  if (!isPlain(uiStyle)) return <Mono style={[styles.state, { color }]}>{upper(text)}</Mono>;
   return (
     <View style={[styles.pill, { backgroundColor: `${color}22` }]}>
       <View style={[styles.dot, { backgroundColor: color }]} />
-      <Mono style={[styles.pillText, { color }]}>{text.charAt(0) + text.slice(1).toLocaleLowerCase()}</Mono>
+      <Mono style={[styles.pillText, { color }]}>{text.charAt(0) + lower(text.slice(1))}</Mono>
     </View>
   );
 }

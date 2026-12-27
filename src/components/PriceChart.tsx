@@ -11,7 +11,7 @@ import {
   HISTORY_FRESH_MS,
   type PricePoint,
 } from '@/lib/price-history';
-import { usePreferences } from '@/preferences/PreferencesContext';
+import { useCase, usePreferences } from '@/preferences/PreferencesContext';
 import { fonts, isPlain, makeStyles, shape, space, useTheme } from '@/theme';
 
 /** Room above and below the line, so its stroke is not cut off. */
@@ -39,6 +39,7 @@ export function PriceChart({
   const { colors, uiStyle } = useTheme();
   const plain = isPlain(uiStyle);
   const { t, fiat, lang } = usePreferences();
+  const { upper } = useCase();
   const [range, setRange] = useState<ChartRange>(initialRange);
   const [size, setSize] = useState({ width: 0, height: 0 });
   /** Touched moment (unix seconds), or null. A time, not an index: a refresh shifts the points. */
@@ -227,7 +228,7 @@ export function PriceChart({
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
               style={[styles.range, on && styles.rangeOn]}>
-              <Mono style={[styles.rangeText, on && styles.rangeTextOn]}>{plain ? label : label.toUpperCase()}</Mono>
+              <Mono style={[styles.rangeText, on && styles.rangeTextOn]}>{plain ? label : upper(label)}</Mono>
             </Pressable>
           );
         })}

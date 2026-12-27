@@ -9,8 +9,10 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { Platform } from 'react-native';
 
 import { isLang, type Lang, resolveLang, type Translate, translator } from '@/i18n';
+import { capitalize, lowerCase, upperCase } from '@/i18n/case';
 import { isPlain, useTheme } from '@/theme';
 import { BITCOIN_UNITS, type BitcoinUnit } from '@/lib/format';
 import { setTorForAll } from '@/lightning/http';
@@ -259,6 +261,11 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     return { ...current, loaded: prefs !== null, lang, t: translator(lang, isPlain(uiStyle)), update };
   }, [prefs, deviceLanguage, update, uiStyle]);
 
+  // Desktop app: the page language picks the right Korean, Japanese and Chinese letters.
+  useEffect(() => {
+    if (Platform.OS === 'web') document.documentElement.lang = value.lang === 'zh' ? 'zh-Hans' : value.lang;
+  }, [value.lang]);
+
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
 }
 
@@ -266,6 +273,16 @@ export function usePreferences(): PreferencesContextValue {
   const ctx = useContext(PreferencesContext);
   if (!ctx) throw new Error('usePreferences must be used inside <PreferencesProvider>');
   return ctx;
+}
+
+/** Upper and lower case by the rules of the app language. */
+export function useCase() {
+  const { lang } = usePreferences();
+  return {
+    upper: (text: string) => upperCase(text, lang),
+    lower: (text: string) => lowerCase(text, lang),
+    cap: (text: string) => capitalize(text, lang),
+  };
 }
 
 /** Shortcut for components that only need translations. */

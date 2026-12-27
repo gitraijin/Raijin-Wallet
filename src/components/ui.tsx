@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import { Children, type ReactNode, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useT } from '@/preferences/PreferencesContext';
+import { useCase, useT } from '@/preferences/PreferencesContext';
 import { fonts, isPlain, makeStyles, shape, space, type ThemeColors, useTheme } from '@/theme';
 
 import { BrandMark } from './BrandMark';
@@ -48,6 +48,7 @@ export function Header({ title, back = true }: { title: string; back?: boolean }
   const styles = useStyles();
   const { colors, uiStyle } = useTheme();
   const t = useT();
+  const { upper } = useCase();
   const fujin = isPlain(uiStyle);
   return (
     <View style={styles.header}>
@@ -66,7 +67,7 @@ export function Header({ title, back = true }: { title: string; back?: boolean }
       ) : (
         <Mono style={styles.headerTitle}>
           <Mono style={{ color: colors.textDim }}>RAIJIN://</Mono>
-          {title.toUpperCase()}
+          {upper(title)}
         </Mono>
       )}
     </View>
@@ -178,9 +179,15 @@ function tallDigits(style: TextProps['style']) {
   return { lineHeight: Math.round(size * 1.32), paddingTop: 2 };
 }
 
-export function Label({ style, ...props }: TextProps) {
+export function Label({ style, children, ...props }: TextProps) {
   const styles = useStyles();
-  return <Text {...props} style={[styles.label, style]} />;
+  const { upper } = useCase();
+  // textTransform alone follows the phone's language, not the app's.
+  return (
+    <Text {...props} style={[styles.label, style]}>
+      {Children.map(children, (child) => (typeof child === 'string' ? upper(child) : child))}
+    </Text>
+  );
 }
 
 export function ErrorText({ children }: { children: ReactNode }) {
@@ -213,6 +220,7 @@ export function Button({
 }) {
   const styles = useStyles();
   const { colors, uiStyle } = useTheme();
+  const { upper } = useCase();
   const palette = buttonPalette(colors)[variant];
   const inactive = disabled || loading;
   return (
@@ -238,7 +246,7 @@ export function Button({
           style={[styles.buttonLabel, { color: palette.fg }]}
           numberOfLines={1}
           adjustsFontSizeToFit
-          minimumFontScale={0.7}>{isPlain(uiStyle) ? label : `[ ${label.toUpperCase()} ]`}</Mono>
+          minimumFontScale={0.7}>{isPlain(uiStyle) ? label : `[ ${upper(label)} ]`}</Mono>
       )}
     </Pressable>
   );
@@ -295,6 +303,7 @@ export function Segmented<T extends string>({
 }) {
   const styles = useStyles();
   const { colors, uiStyle } = useTheme();
+  const { upper } = useCase();
   return (
     <View style={styles.segmented}>
       {options.map((option) => {
@@ -307,7 +316,7 @@ export function Segmented<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}>
             <Mono style={[styles.segmentLabel, active && { color: isPlain(uiStyle) ? colors.onPrimary : colors.accent }]}>
-              {isPlain(uiStyle) ? option.label : option.label.toUpperCase()}
+              {isPlain(uiStyle) ? option.label : upper(option.label)}
             </Mono>
           </Pressable>
         );

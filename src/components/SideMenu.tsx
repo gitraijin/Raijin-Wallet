@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/avatar/Avatar';
 import { Mono } from '@/components/ui';
 import { useMotion } from '@/motion';
-import { type HiddenPart, usePreferences } from '@/preferences/PreferencesContext';
+import { type HiddenPart, useCase, usePreferences } from '@/preferences/PreferencesContext';
 import type { TKey } from '@/i18n';
 import { fonts, isPlain, makeStyles, shape, space, useTheme } from '@/theme';
 import { useWallet } from '@/wallet/WalletContext';
@@ -32,6 +32,7 @@ export function SideMenu({
   const styles = useStyles();
   const { colors, uiStyle } = useTheme();
   const { t, simple, update } = usePreferences();
+  const { cap, lower } = useCase();
   const motion = useMotion();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -110,7 +111,7 @@ export function SideMenu({
                 accessibilityRole="button"
                 style={({ pressed }) => [styles.item, pressed && { backgroundColor: colors.border }]}>
                 <Mono style={[styles.glyph, { color: colors.primary }]}>{plain ? i.glyph : '>'}</Mono>
-                <Mono style={styles.label}>{plain ? cap(t(i.key)) : t(i.key).toLowerCase()}</Mono>
+                <Mono style={styles.label}>{plain ? cap(t(i.key)) : lower(t(i.key))}</Mono>
               </Pressable>
             ))}
         </ScrollView>
@@ -119,8 +120,6 @@ export function SideMenu({
     </View>
   );
 }
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const useStyles = makeStyles((colors) =>
   StyleSheet.create({

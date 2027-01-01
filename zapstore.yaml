@@ -4,13 +4,13 @@ repository: https://github.com/gitraijin/Raijin-Wallet
 release_source: ./dist/zapstore/raijin-wallet.apk
 metadata_sources: []
 
-name: Raijin Wallet
-summary: A Lightning wallet for the node you run (LND, Nostr Wallet Connect or LNDHub).
+name: Raijin - Bitcoin and Lightning Wallet
+summary: Bitcoin and Lightning wallet. On-chain, Lightning and Cashu, with your own node or without one.
 description: |
-  Raijin Wallet connects to the node you run and puts it in your pocket.
+  Raijin Wallet is a Bitcoin and Lightning wallet. It connects to the node you run and puts it in your pocket, or works as a plain Bitcoin wallet without a node.
   No custodian. No middleman. No permission needed.
 
-  - Connect your own node: **LND**, **Nostr Wallet Connect** or **LNDHub**, or start an on-chain wallet right away
+  - Connect your own node: **LND**, **Nostr Wallet Connect** or **LNDHub**, or start an on-chain Bitcoin wallet right away
   - Lightning, on-chain and Cashu ecash in one place
   - **Payjoin** and **Silent Payments** for more on-chain privacy
   - Built-in Tor, PIN, biometrics and a duress wallet

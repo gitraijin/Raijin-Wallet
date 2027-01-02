@@ -30,6 +30,7 @@
   },
   "overrides": {
     "cross-spawn": "^7.1.2",
+    "js-yaml": "^4.4.1",
     "tar": "^8.2.1",
     "electron-updater": {
       "semver": "^7.8.6"
